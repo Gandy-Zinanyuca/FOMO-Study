@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOMO Study - Participant Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            text-align: center;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .timer {
+            font-size: 72px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 30px 0;
+            font-family: 'Courier New', monospace;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .timer.hidden {
+            display: none;
+        }
+
+        .instructions {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #333;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .instructions li {
+            margin: 15px 0;
+            margin-left: 20px;
+        }
+
+        .status {
+            margin: 25px 0;
+            padding: 15px;
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .status.good {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .hidden-content {
+            display: none;
+        }
+
+        .visible {
+            display: block;
+        }
+
+        /* Math Problem Styling */
+        .math-problem {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            text-align: left;
+        }
+
+        .math-problem label {
+            display: block;
+            margin: 10px 0 5px 0;
+            color: #333;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .math-problem input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            transition: border-color 0.3s;
+        }
+
+        .math-problem input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Questionnaire Styling */
+        .form-group {
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .radio-group input[type="radio"] {
+            cursor: pointer;
+            width: auto;
+            margin: 0;
+            border: none;
+        }
+
+        .completion-message {
+            font-size: 20px;
+            color: #4caf50;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .sensor-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff9800;
+            animation: pulse 1.5s infinite;
+            margin-right: 8px;
+        }
+
+        .sensor-indicator.connected {
+            background: #4caf50;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 152, 0, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 152, 0, 0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .timer {
+                font-size: 48px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- WELCOME SCREEN -->
+        <div id="welcome" class="phase visible">
+            <h1>Welcome to the Study</h1>
+            <div class="instructions">
+                <p>Thank you for participating in this research study about social media and stress.</p>
+                <p style="margin-top: 20px;">The study will consist of 4 phases:</p>
+                <ul>
+                    <li><strong>Baseline:</strong> Rest for 2 minutes</li>
+                    <li><strong>Math Challenge:</strong> Solve math problems for 2 minutes</li>
+                    <li><strong>Social Media:</strong> Browse social media for 5 minutes</li>
+                    <li><strong>Questionnaire:</strong> Answer a few quick questions</li>
+                </ul>
+            </div>
+            <div class="status">
+                <span class="sensor-indicator" id="sensorIndicator"></span>
+                <span>Checking sensor connection...</span>
+            </div>
+            <button onclick="startStudy()">Start Study</button>
+        </div>
+
+        <!-- PHASE 1: BASELINE -->
+        <div id="baseline" class="phase hidden-content">
+            <h1>Phase 1: Baseline</h1>
+            <div class="timer" id="baselineTimer">2:00</div>
+            <div class="instructions">
+                <p><strong>Instructions:</strong></p>
+                <ul>
+                    <li>Sit quietly and relax</li>
+                    <li>Place your index finger on the heart rate sensor (fingerprint area)</li>
+                    <li>Keep it still and in contact with the sensor</li>
+                    <li>Keep your phone away</li>
+                </ul>
+            </div>
+            <div class="status good">
+                <span class="sensor-indicator connected"></span>
+                <span>Sensor detecting heartbeat</span>
+            </div>
+        </div>
+
+        <!-- PHASE 2: MATH CHALLENGE -->
+        <div id="math" class="phase hidden-content">
+            <h1>Phase 2: Math Challenge</h1>
+            <div class="timer" id="mathTimer">2:00</div>
+            <div style="margin: 20px 0; color: #666; font-size: 14px;">
+                Keep your finger on the sensor while solving the math problems.
+            </div>
+            <div id="mathProblems"></div>
+            <div class="status good">
+                <span class="sensor-indicator connected"></span>
+                <span>Sensor contact: GOOD</span>
+            </div>
+        </div>
+
+        <!-- PHASE 3: SOCIAL MEDIA -->
+        <div id="socialMedia" class="phase hidden-content">
+            <h1>Phase 3: Social Media</h1>
+            <div class="instructions">
+                <p><strong>Instructions:</strong></p>
+                <ul>
+                    <li>Remove your finger from the sensor</li>
+                    <li>Pick up your PHONE</li>
+                    <li>Open Instagram or WhatsApp</li>
+                    <li>Turn on notifications</li>
+                    <li>Check stories from friends</li>
+                    <li>Scroll naturally</li>
+                </ul>
+            </div>
+            <div class="status">
+                The study will notify you when time is up (vibration + sound).
+            </div>
+            <button onclick="startSocialMedia()">Start Browsing</button>
+        </div>
+
+        <!-- PHASE 3B: SOCIAL MEDIA IN PROGRESS (NO TIMER) -->
+        <div id="socialMediaProgress" class="phase hidden-content">
+            <h1>📱 Using Your Phone</h1>
+            <div style="margin: 40px 0; font-size: 18px; color: #666;">
+                The study will alert you when done.
+            </div>
+            <div style="margin: 30px 0; font-size: 14px; color: #999;">
+                Just relax and use your phone however you normally would.
+            </div>
+            <div class="status">
+                Keep the sensor nearby (you can pick it up again when notified).
+            </div>
+        </div>
+
+        <!-- PHASE 4: QUESTIONNAIRE -->
+        <div id="questionnaire" class="phase hidden-content">
+            <h1>Final Questions</h1>
+
+            <div class="form-group">
+                <label><strong>Question 1: What stood out to you while scrolling through social media?</strong></label>
+                <textarea id="question1" placeholder="Type your response here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label><strong>Question 2: Compared to the math task, the social media phase felt:</strong></label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="comparison" value="less"> Less stressful
+                    </label>
+                    <label>
+                        <input type="radio" name="comparison" value="same"> About the same
+                    </label>
+                    <label>
+                        <input type="radio" name="comparison" value="more"> More stressful
+                    </label>
+                </div>
+            </div>
+
+            <button onclick="submitQuestionnaire()">Submit</button>
+        </div>
+
+        <!-- COMPLETION SCREEN -->
+        <div id="completion" class="phase hidden-content">
+            <h1>✓ Study Complete</h1>
+            <div class="completion-message">
+                Thank you for participating!
+            </div>
+            <div class="instructions" style="text-align: center;">
+                <p>Your data has been recorded.</p>
+                <p style="margin-top: 20px;">You can now remove the sensor.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            SERVER_URL: 'http://localhost:3000',
+            BASELINE_DURATION: 120, // seconds
+            MATH_DURATION: 120, // seconds
+            SOCIAL_MEDIA_DURATION: 300, // seconds (5 minutes)
+            MATH_PROBLEMS: [
+                { problem: '47 × 8 = ', correct: 376 },
+                { problem: '256 ÷ 4 = ', correct: 64 },
+                { problem: '123 + 456 = ', correct: 579 },
+                { problem: '892 - 347 = ', correct: 545 },
+                { problem: '72 × 6 = ', correct: 432 },
+                { problem: '825 ÷ 3 = ', correct: 275 }
+            ]
+        };
+
+        // State
+        let state = {
+            sessionId: generateSessionId(),
+            currentPhase: 'welcome',
+            sensorConnected: false,
+            mathAnswers: {}
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkSensorConnection();
+            generateMathProblems();
+        });
+
+        // Functions
+        function generateSessionId() {
+            return 'USER_' + Date.now();
+        }
+
+        function checkSensorConnection() {
+            // Simulate sensor check (would be real WebSocket check with server)
+            setTimeout(() => {
+                state.sensorConnected = true;
+                updateSensorIndicator();
+            }, 2000);
+        }
+
+        function updateSensorIndicator() {
+            const indicator = document.getElementById('sensorIndicator');
+            const statusText = document.querySelector('.status span');
+            if (state.sensorConnected) {
+                indicator.classList.add('connected');
+                statusText.textContent = '✓ Sensor connected to network';
+            }
+        }
+
+        function generateMathProblems() {
+            const container = document.getElementById('mathProblems');
+            container.innerHTML = '';
+            CONFIG.MATH_PROBLEMS.forEach((item, index) => {
+                const problemDiv = document.createElement('div');
+                problemDiv.className = 'math-problem';
+                problemDiv.innerHTML = `
+                    <label>Problem ${index + 1}: ${item.problem}</label>
+                    <input type="number" id="math${index}" placeholder="Enter your answer" autocomplete="off">
+                `;
+                container.appendChild(problemDiv);
+                state.mathAnswers[`problem${index}`] = null;
+            });
+        }
+
+        function showPhase(phaseName) {
+            // Hide all phases
+            document.querySelectorAll('.phase').forEach(phase => {
+                phase.classList.remove('visible');
+                phase.classList.add('hidden-content');
+            });
+
+            // Show selected phase
+            const phase = document.getElementById(phaseName);
+            if (phase) {
+                phase.classList.remove('hidden-content');
+                phase.classList.add('visible');
+            }
+
+            state.currentPhase = phaseName;
+        }
+
+        function startStudy() {
+            if (!state.sensorConnected) {
+                alert('Sensor not connected. Please check connection and try again.');
+                return;
+            }
+            sendToServer('phase_start', { phase: 'baseline' });
+            showPhase('baseline');
+            startPhaseTimer('baseline', CONFIG.BASELINE_DURATION);
+        }
+
+        function startPhaseTimer(phase, duration) {
+            let remaining = duration;
+            const timerElement = document.getElementById(phase + 'Timer');
+
+            const interval = setInterval(() => {
+                const minutes = Math.floor(remaining / 60);
+                const seconds = remaining % 60;
+                timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                remaining--;
+
+                if (remaining < 0) {
+                    clearInterval(interval);
+                    completePhase(phase);
+                }
+            }, 1000);
+        }
+
+        function completePhase(phase) {
+            // Play alert sound and vibration
+            playAlert();
+
+            // Send completion to server
+            sendToServer('phase_complete', { phase: phase });
+
+            // Move to next phase
+            setTimeout(() => {
+                if (phase === 'baseline') {
+                    showPhase('math');
+                    startPhaseTimer('math', CONFIG.MATH_DURATION);
+                } else if (phase === 'math') {
+                    // Save math answers
+                    CONFIG.MATH_PROBLEMS.forEach((_, index) => {
+                        const answer = document.getElementById(`math${index}`).value;
+                        state.mathAnswers[`problem${index}`] = answer;
+                    });
+                    sendToServer('math_answers', state.mathAnswers);
+
+                    showPhase('socialMedia');
+                } else if (phase === 'social_media') {
+                    showPhase('questionnaire');
+                }
+            }, 500);
+        }
+
+        function startSocialMedia() {
+            showPhase('socialMediaProgress');
+            sendToServer('phase_start', { phase: 'social_media' });
+            startPhaseTimer('social_media', CONFIG.SOCIAL_MEDIA_DURATION);
+        }
+
+        function submitQuestionnaire() {
+            const q1 = document.getElementById('question1').value;
+            const q2 = document.querySelector('input[name="comparison"]:checked')?.value;
+
+            if (!q1 || !q2) {
+                alert('Please answer both questions before submitting.');
+                return;
+            }
+
+            const responses = {
+                question1: q1,
+                question2: q2
+            };
+
+            sendToServer('questionnaire_submit', responses);
+            showPhase('completion');
+        }
+
+        function playAlert() {
+            // Vibration
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+
+            // Sound (simple beep)
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+
+            // Notification
+            if (Notification.permission === 'granted') {
+                new Notification('Phase Complete', {
+                    body: 'Ready for the next phase.',
+                    tag: 'phase-complete'
+                });
+            }
+        }
+
+        function sendToServer(action, data) {
+            const payload = {
+                sessionId: state.sessionId,
+                action: action,
+                timestamp: new Date().toISOString(),
+                data: data
+            };
+
+            console.log('Sending to server:', payload);
+
+            // Would send to actual server
+            // fetch(`${CONFIG.SERVER_URL}/api/event`, {
+            //     method: 'POST',
+            //     headers: { 'Content-Type': 'application/json' },
+            //     body: JSON.stringify(payload)
+            // });
+        }
+
+        // Request notification permission
+        if (Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+    </script>
+</body>
+</html>
