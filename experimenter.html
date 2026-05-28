@@ -6,331 +6,105 @@
     <title>FOMO Study - Experimenter Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f5f7fa;
-            color: #333;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 40px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        .header h1 {
-            font-size: 28px;
-            margin-bottom: 5px;
-        }
-
-        .header-info {
-            font-size: 14px;
-            opacity: 0.9;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .grid.full {
-            grid-template-columns: 1fr;
-        }
-
-        .card {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            border-top: 4px solid #667eea;
-        }
-
-        .card h2 {
-            color: #667eea;
-            font-size: 18px;
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .status-badge {
-            display: inline-block;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .status-badge.active {
-            background: #e8f5e9;
-            color: #2e7d32;
-        }
-
-        .status-badge.inactive {
-            background: #f3e5f5;
-            color: #7b1fa2;
-        }
-
-        .sensor-status {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            padding: 15px;
-            background: #f9f9f9;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
-
-        .status-indicator {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #f44336;
-        }
-
-        .status-indicator.connected {
-            background: #4caf50;
-            animation: pulse-green 1.5s infinite;
-        }
-
-        @keyframes pulse-green {
-            0% {
-                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
-            }
-            70% {
-                box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
-            }
-        }
-
-        .metrics {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .metric {
-            background: #f9f9f9;
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .metric-label {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 5px;
-        }
-
-        .metric-value {
-            font-size: 24px;
-            font-weight: bold;
-            color: #667eea;
-            font-family: 'Courier New', monospace;
-        }
-
-        .timer {
-            font-size: 48px;
-            font-weight: bold;
-            color: #667eea;
-            text-align: center;
-            margin: 20px 0;
-            font-family: 'Courier New', monospace;
-        }
-
-        .phase-timeline {
-            list-style: none;
-        }
-
-        .phase-item {
-            padding: 12px;
-            margin: 8px 0;
-            background: #f9f9f9;
-            border-left: 4px solid #ddd;
-            border-radius: 4px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .phase-item.active {
-            background: #e3f2fd;
-            border-left-color: #667eea;
-        }
-
-        .phase-item.complete {
-            background: #e8f5e9;
-            border-left-color: #4caf50;
-        }
-
-        .phase-name {
-            font-weight: bold;
-            color: #333;
-        }
-
-        .phase-info {
-            font-size: 12px;
-            color: #666;
-            margin-top: 5px;
-        }
-
-        .phase-data {
-            text-align: right;
-            font-size: 12px;
-        }
-
-        .phase-time {
-            color: #667eea;
-            font-weight: bold;
-            font-family: 'Courier New', monospace;
-        }
-
-        .chart-container {
-            position: relative;
-            height: 300px;
-            margin: 20px 0;
-        }
-
-        textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-family: Arial, sans-serif;
-            font-size: 13px;
-            resize: vertical;
-            min-height: 100px;
-        }
-
-        button {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-            margin-top: 10px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button.manual {
-            background: #ff9800;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .alert-status {
-            padding: 10px;
-            border-radius: 8px;
-            margin-top: 10px;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .alert-status.waiting {
-            background: #fff3e0;
-            color: #e65100;
-        }
-
-        .alert-status.sent {
-            background: #e8f5e9;
-            color: #2e7d32;
-        }
-
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            font-size: 13px;
-        }
-
-        .data-table th,
-        .data-table td {
-            padding: 10px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-
-        .data-table th {
-            background: #f9f9f9;
-            font-weight: bold;
-            color: #667eea;
-        }
-
-        .data-table tr:hover {
-            background: #f9f9f9;
-        }
-
-        @media (max-width: 1024px) {
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            .metrics {
-                grid-template-columns: 1fr;
-            }
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #333; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 40px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); }
+        .header h1 { font-size: 28px; margin-bottom: 5px; }
+        .header-info { font-size: 14px; opacity: 0.9; }
+        .session-controls { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+        .session-controls label { color: white; font-weight: bold; }
+        .session-controls input { padding: 8px; border-radius: 5px; border: none; min-width: 250px; }
+        .session-controls button { padding: 8px 15px; background: #4caf50; border: none; border-radius: 5px; color: white; cursor: pointer; font-weight: bold; }
+        .session-controls button:hover { background: #45a049; }
+        .header-nav { position: absolute; top: 20px; right: 40px; }
+        .header-nav a { color: white; text-decoration: none; padding: 8px 15px; background: rgba(255,255,255,0.2); border-radius: 5px; margin-left: 10px; transition: background 0.3s; }
+        .header-nav a:hover { background: rgba(255,255,255,0.3); }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .grid.full { grid-template-columns: 1fr; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); border-top: 4px solid #667eea; }
+        .card h2 { color: #667eea; font-size: 18px; margin-bottom: 15px; }
+        .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .metric { background: #f9f9f9; padding: 15px; border-radius: 8px; text-align: center; }
+        .metric-label { font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 8px; }
+        .metric-value { font-size: 32px; font-weight: bold; color: #667eea; font-family: 'Courier New', monospace; }
+        .chart-container { position: relative; height: 250px; margin-top: 20px; }
+        .phase-timeline { list-style: none; padding: 0; margin: 0; }
+        .phase-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f9f9f9; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #ccc; }
+        .phase-item.active { background: #e8f5e9; border-left-color: #4caf50; }
+        .phase-item.complete { background: #c8e6c9; border-left-color: #2e7d32; }
+        .phase-item.complete { background: #f0f4ff; border-left-color: #667eea; }
+        .phase-name { font-weight: bold; color: #333; margin-bottom: 5px; }
+        .phase-info { font-size: 12px; color: #666; }
+        .phase-status { font-size: 12px; font-weight: bold; color: #667eea; }
+        .phase-time { font-size: 24px; font-weight: bold; font-family: 'Courier New', monospace; color: #667eea; min-width: 80px; text-align: right; }
+        .phase-data { text-align: right; }
+        .stats-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .stats-table th, .stats-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .stats-table th { background: #f9f9f9; font-weight: bold; color: #667eea; }
+        .stats-table tr:hover { background: #f9f9f9; }
+        button.export-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 15px; transition: transform 0.2s; }
+        button.export-btn:hover { transform: translateY(-2px); }
+        .status-badge { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #f3e5f5; color: #7b1fa2; }
+        .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+        .sensor-status { display: flex; align-items: center; gap: 15px; padding: 15px; background: #f9f9f9; border-radius: 8px; }
+        .status-indicator { width: 20px; height: 20px; border-radius: 50%; background: #ccc; transition: background 0.3s; }
+        .status-indicator.connected { background: #4caf50; box-shadow: 0 0 10px #4caf50; }
+        .completion-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 10000; }
+        .completion-overlay.show { display: flex; }
+        .completion-message { background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 500px; }
+        .completion-message h2 { color: #4caf50; font-size: 32px; margin-bottom: 15px; }
+        .completion-message p { color: #333; font-size: 16px; margin: 15px 0; line-height: 1.6; }
+        .completion-message button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 40px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px; }
+        .completion-message button:hover { transform: translateY(-2px); }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>FOMO Study - Experimenter Dashboard</h1>
+        <div class="header-nav">
+            <a href="http://localhost:3000/participant.html">👤 Participant</a>
+            <a href="http://localhost:3000/data_analysis.html">📊 Data Analysis</a>
+        </div>
+        <h1>🔬 FOMO Study - Experimenter Dashboard</h1>
         <div class="header-info">
-            <span id="participantInfo">Participant: <strong>Waiting for session...</strong></span> |
-            <span>Status: <strong id="statusBadge"><span class="status-badge inactive">No Session</span></strong></span>
+            <span>Participant: <strong id="sessionDisplay">Waiting for session...</strong></span> |
+            <span>Status: <strong><span class="status-badge" id="statusBadge">No Session</span></strong></span>
+        </div>
+        <div class="session-controls">
+            <label for="sessionIdInput">Session ID:</label>
+            <input type="text" id="sessionIdInput" placeholder="Paste session ID from participant">
+            <button onclick="joinSession()">Join Session</button>
+        </div>
+    </div>
+
+    <!-- STUDY COMPLETION OVERLAY -->
+    <div class="completion-overlay" id="completionOverlay">
+        <div class="completion-message">
+            <h2>✅ Study Complete!</h2>
+            <p>All phases have finished successfully.</p>
+            <p>The participant's stress response data has been collected and analyzed.</p>
+            <p style="margin: 25px 0; font-weight: bold; color: #667eea;">Click below to download the CSV file for detailed analysis.</p>
+            <button onclick="exportData(); document.getElementById('completionOverlay').classList.remove('show');">📥 Download CSV Data</button>
         </div>
     </div>
 
     <div class="container">
         <!-- SENSOR STATUS -->
         <div class="card full">
-            <h2>Sensor Status</h2>
+            <h2>📡 Connection Status</h2>
             <div class="sensor-status">
                 <div class="status-indicator" id="sensorIndicator"></div>
                 <div>
-                    <div id="connectionStatus">Waiting for sensor connection...</div>
+                    <div id="connectionStatus">Waiting for connection...</div>
                     <div style="font-size: 12px; color: #666; margin-top: 5px;" id="signalStrength"></div>
                 </div>
             </div>
         </div>
 
-        <!-- HRV METRICS -->
+        <!-- HRV METRICS AND PHASE MANAGER -->
         <div class="grid">
             <div class="card">
-                <h2>Live HRV Data</h2>
+                <h2>📊 Live HRV Data</h2>
                 <div class="metrics">
                     <div class="metric">
                         <div class="metric-label">Heart Rate (bpm)</div>
@@ -347,140 +121,388 @@
             </div>
 
             <div class="card">
-                <h2>Phase Manager</h2>
+                <h2>⏱️ Phase Manager</h2>
                 <ul class="phase-timeline" id="phaseTimeline">
-                    <li class="phase-item">
+                    <li class="phase-item" id="phase-baseline">
                         <div>
-                            <div class="phase-name">Phase 1: Baseline</div>
+                            <div class="phase-name">📍 Baseline (Relaxation)</div>
                             <div class="phase-info">Duration: 2:00</div>
+                            <div class="phase-status" id="stat-baseline-status">-</div>
                         </div>
                         <div class="phase-data">
-                            <div class="phase-time">--:--</div>
+                            <div class="phase-time" id="baselineTimer">--:--</div>
                         </div>
                     </li>
-                    <li class="phase-item">
+                    <li class="phase-item" id="phase-math">
                         <div>
-                            <div class="phase-name">Phase 2: Math</div>
+                            <div class="phase-name">🧮 Math Challenge</div>
                             <div class="phase-info">Duration: 2:00</div>
+                            <div class="phase-status" id="stat-math-status">-</div>
                         </div>
                         <div class="phase-data">
-                            <div class="phase-time">--:--</div>
+                            <div class="phase-time" id="mathTimer">--:--</div>
                         </div>
                     </li>
-                    <li class="phase-item">
+                    <li class="phase-item" id="phase-social_media">
                         <div>
-                            <div class="phase-name">Phase 3: Social Media</div>
-                            <div class="phase-info">Duration: 5:00 (Hidden timer)</div>
+                            <div class="phase-name">📱 Social Media</div>
+                            <div class="phase-info">Duration: 5:00</div>
+                            <div class="phase-status" id="stat-social_media-status">-</div>
                         </div>
                         <div class="phase-data">
                             <div class="phase-time" id="smTimer">--:--</div>
-                        </div>
-                    </li>
-                    <li class="phase-item">
-                        <div>
-                            <div class="phase-name">Phase 4: Questionnaire</div>
-                            <div class="phase-info">Final responses</div>
-                        </div>
-                        <div class="phase-data">
-                            <div class="phase-time">--:--</div>
                         </div>
                     </li>
                 </ul>
             </div>
         </div>
 
-        <!-- PHASE STATISTICS -->
+        <!-- STATISTICS TABLE -->
         <div class="card full">
-            <h2>Phase Statistics</h2>
-            <table class="data-table">
+            <h2>📈 Phase Statistics</h2>
+            <table class="stats-table">
                 <thead>
                     <tr>
                         <th>Phase</th>
+                        <th>Data Points</th>
+                        <th>Avg HR (bpm)</th>
                         <th>Avg RMSSD (ms)</th>
-                        <th>Peak HR (bpm)</th>
                         <th>Status</th>
                     </tr>
                 </thead>
-                <tbody id="statsTable">
+                <tbody>
                     <tr>
                         <td>Baseline</td>
-                        <td id="stat-baseline-rmssd">--</td>
-                        <td id="stat-baseline-hr">--</td>
-                        <td id="stat-baseline-status">--</td>
+                        <td id="stat-baseline-count">0</td>
+                        <td id="stat-baseline-hr">0</td>
+                        <td id="stat-baseline-rmssd">0</td>
+                        <td id="stat-baseline-display">⏳ Waiting</td>
                     </tr>
                     <tr>
-                        <td>Math Task</td>
-                        <td id="stat-math-rmssd">--</td>
-                        <td id="stat-math-hr">--</td>
-                        <td id="stat-math-status">--</td>
+                        <td>Math Challenge</td>
+                        <td id="stat-math-count">0</td>
+                        <td id="stat-math-hr">0</td>
+                        <td id="stat-math-rmssd">0</td>
+                        <td id="stat-math-display">⏳ Waiting</td>
                     </tr>
                     <tr>
                         <td>Social Media</td>
-                        <td id="stat-sm-rmssd">--</td>
-                        <td id="stat-sm-hr">--</td>
-                        <td id="stat-sm-status">--</td>
+                        <td id="stat-social_media-count">0</td>
+                        <td id="stat-social_media-hr">0</td>
+                        <td id="stat-social_media-rmssd">0</td>
+                        <td id="stat-social_media-display">⏳ Waiting</td>
                     </tr>
                 </tbody>
             </table>
+            <button class="export-btn" onclick="exportData()">📥 Export Data (CSV)</button>
+            <button class="export-btn" onclick="window.location.href='http://localhost:3000/data_analysis.html'" style="background: linear-gradient(135deg, #764ba2 0%, #667eea 100%); margin-left: 10px;">📊 Go to Data Analysis</button>
         </div>
 
-        <!-- EXPERIMENTER CONTROLS -->
-        <div class="grid">
-            <div class="card">
-                <h2>Alert Controls</h2>
-                <div class="alert-status waiting" id="alertStatus">
-                    Ready to send alerts manually if needed
-                </div>
-                <button class="manual" onclick="sendManualAlert()">Send Manual Alert Now</button>
+        <!-- TEST DATA SECTION -->
+        <div class="card full" style="border-top-color: #ff9f40;">
+            <h2>🧪 Testing (Without Arduino)</h2>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="export-btn" onclick="sendTestData('baseline')" style="background: #667eea;">Test Baseline Data</button>
+                <button class="export-btn" onclick="sendTestData('math')" style="background: #f05757;">Test Math Data</button>
+                <button class="export-btn" onclick="sendTestData('social_media')" style="background: #ff9f40;">Test Social Data</button>
             </div>
+            <p style="margin-top: 10px; font-size: 12px; color: #666;">Click to simulate HRV readings from participant</p>
 
-            <div class="card">
-                <h2>Experimenter Notes</h2>
-                <textarea id="notes" placeholder="Add observations and notes here..."></textarea>
-                <button onclick="saveNotes()">Save Notes</button>
+            <h3 style="margin-top: 20px; color: #667eea; font-size: 14px;">Simulate Phase Completion:</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="export-btn" onclick="simulatePhaseComplete('baseline')" style="background: #4caf50;">Complete Baseline</button>
+                <button class="export-btn" onclick="simulatePhaseComplete('math')" style="background: #4caf50;">Complete Math</button>
+                <button class="export-btn" onclick="simulatePhaseComplete('social_media')" style="background: #4caf50;">Complete Social</button>
             </div>
-        </div>
-
-        <!-- DATA EXPORT -->
-        <div class="card full">
-            <h2>Data Management</h2>
-            <button onclick="exportData()">Export Data (CSV)</button>
-            <button onclick="newParticipant()" style="background: #9c27b0;">New Participant</button>
+            <p style="margin-top: 10px; font-size: 12px; color: #666;">Simulate phase completion events</p>
         </div>
     </div>
 
     <script>
-        // Configuration
-        const CONFIG = {
-            SERVER_URL: 'http://localhost:3000',
-            UPDATE_INTERVAL: 500 // ms
+        // Dynamically detect server URL based on page location
+        const getServerUrl = () => {
+            const hostname = window.location.hostname;
+            const port = window.location.port || '3000';
+            return `http://${hostname}:${port}`;
         };
 
-        // State
-        let state = {
+        const CONFIG = { SERVER_URL: getServerUrl() };
+        console.log('🔗 Connecting to server:', CONFIG.SERVER_URL);
+        const state = {
             sessionId: null,
-            currentPhase: null,
-            hrvData: [],
-            phaseStartTimes: {},
-            phaseData: {
-                baseline: { rmssd: [], hr: [] },
-                math: { rmssd: [], hr: [] },
-                social_media: { rmssd: [], hr: [] }
-            },
+            ws: null,
             sensorConnected: false,
-            notes: ''
+            currentPhase: null,
+            completedPhases: new Set(),
+            phases: {
+                baseline: { data: [], count: 0, avgHR: 0, avgRMSSD: 0 },
+                math: { data: [], count: 0, avgHR: 0, avgRMSSD: 0 },
+                social_media: { data: [], count: 0, avgHR: 0, avgRMSSD: 0 }
+            },
+            phaseStartTimes: {}
         };
 
         let chart = null;
-        let phaseTimers = {};
+        let timerInterval = null;
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
-            initializeChart();
-            simulateSensorConnection();
-            startDataStream();
-            setupEventListeners();
-        });
+        function joinSession() {
+            const sessionId = document.getElementById('sessionIdInput').value.trim();
+            if (!sessionId) {
+                alert('Please enter a session ID from the participant screen');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('sessionDisplay').textContent = 'Connecting...';
+            document.getElementById('connectionStatus').textContent = '⏳ Connecting to server...';
+
+            state.sessionId = sessionId;
+            document.getElementById('sessionIdInput').disabled = true;
+            console.log('🔗 Connecting experimenter to session:', sessionId);
+            console.log('📍 Server URL:', CONFIG.SERVER_URL);
+
+            // Add a small delay to ensure UI updates
+            setTimeout(() => {
+                connectToServer();
+            }, 100);
+        }
+
+        function connectToServer() {
+            try {
+                // Construct WebSocket URL
+                const protocol = CONFIG.SERVER_URL.startsWith('https') ? 'wss' : 'ws';
+                const httpUrl = CONFIG.SERVER_URL.replace(/^https?:\/\//, '').split('/')[0];  // Extract host:port
+                const wsUrl = `${protocol}://${httpUrl}`;
+
+                console.log('🔌 Creating WebSocket connection');
+                console.log('   Protocol:', protocol);
+                console.log('   URL:', wsUrl);
+
+                const ws = new WebSocket(wsUrl);
+
+                // Set timeout to detect connection failure
+                const connectionTimeout = setTimeout(() => {
+                    if (ws.readyState !== WebSocket.OPEN) {
+                        console.error('❌ Connection timeout - server not responding');
+                        document.getElementById('connectionStatus').textContent = '❌ Connection timeout - is server running on port 3000?';
+                        document.getElementById('sessionIdInput').disabled = false;
+                        ws.close();
+                    }
+                }, 5000);  // 5 second timeout
+
+                ws.onopen = () => {
+                    clearTimeout(connectionTimeout);
+                    console.log('✓ Experimenter WebSocket connected');
+                    const registerMsg = {
+                        type: 'register',
+                        sessionId: state.sessionId,
+                        clientType: 'experimenter'
+                    };
+                    console.log('📤 Sending registration:', registerMsg);
+                    ws.send(JSON.stringify(registerMsg));
+                    state.ws = ws;
+                    state.sensorConnected = true;
+                    document.getElementById('sensorIndicator').classList.add('connected');
+                    document.getElementById('connectionStatus').textContent = '✓ Connected to participant';
+                    document.getElementById('sessionDisplay').textContent = state.sessionId;
+                    document.getElementById('statusBadge').textContent = 'Connected';
+                    document.getElementById('statusBadge').classList.add('active');
+                    startTimerUpdates();
+                };
+
+                ws.onmessage = (event) => {
+                    const message = JSON.parse(event.data);
+                    console.log('📩 Message received:', message.type, message);
+
+                    if (message.type === 'hrv_update') {
+                        const phase = message.phase || state.currentPhase;
+                        if (phase && !state.currentPhase) {
+                            state.currentPhase = phase;
+                        }
+
+                        document.getElementById('liveHR').textContent = message.hr || '--';
+                        document.getElementById('liveRMSSD').textContent = (message.rmssd || 0).toFixed(1);
+                        document.getElementById('signalStrength').textContent = '✓ Data received: ' + new Date().toLocaleTimeString();
+
+                        if (message.valid && phase && state.phases[phase]) {
+                            state.phases[phase].data.push({
+                                timestamp: Date.now(),
+                                hr: message.hr,
+                                rmssd: message.rmssd
+                            });
+                            // Always set current phase when data arrives
+                            if (!state.currentPhase) {
+                                state.currentPhase = phase;
+                            }
+                            updateStatisticsTable();
+                            updateChart();
+                        }
+
+                        updatePhaseDisplay();
+                    } else if (message.type === 'phase_started') {
+                        console.log('▶️ Phase started:', message.phase);
+                        state.currentPhase = message.phase;
+                        state.phaseStartTimes[message.phase] = Date.now();
+                        updatePhaseDisplay();
+                        updateStatisticsTable();
+                    } else if (message.type === 'phase_completed') {
+                        console.log('⏹️ Phase completed:', message.phase);
+                        const completedPhase = message.phase;
+                        state.currentPhase = null;
+                        state.completedPhases.add(completedPhase);
+
+                        // Update phase status element in Phase Manager
+                        const statusEl = document.getElementById('stat-' + completedPhase + '-status');
+                        if (statusEl) {
+                            statusEl.textContent = '✓ Complete';
+                            console.log('✓ Updated status for phase:', completedPhase);
+                        }
+
+                        // Update table status column in Phase Statistics
+                        const displayEl = document.getElementById('stat-' + completedPhase + '-display');
+                        if (displayEl) {
+                            displayEl.textContent = '✓ Complete';
+                            displayEl.style.color = '#2e7d32';
+                            displayEl.style.fontWeight = 'bold';
+                        }
+
+                        // Add visual complete class to phase item
+                        const phaseEl = document.getElementById('phase-' + completedPhase);
+                        if (phaseEl) {
+                            phaseEl.classList.add('complete');
+                        }
+
+                        // Clear the timer
+                        const timerId = completedPhase === 'social_media' ? 'smTimer' :
+                                       (completedPhase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                        const timerEl = document.getElementById(timerId);
+                        if (timerEl) {
+                            timerEl.textContent = '✓ Done';
+                        }
+
+                        updatePhaseDisplay();
+                        updateStatisticsTable();
+
+                        // Check if all phases are complete
+                        if (state.completedPhases.size === 3) {
+                            console.log('🎉 ALL PHASES COMPLETE! Study finished.');
+                            showStudyComplete();
+                        }
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('❌ WebSocket error:', error);
+                    document.getElementById('connectionStatus').textContent = '❌ Server connection failed - check if server is running on port 3000';
+                    document.getElementById('sessionIdInput').disabled = false;
+                };
+
+                ws.onclose = () => {
+                    console.log('⏹️ WebSocket closed');
+                    state.sensorConnected = false;
+                    document.getElementById('sensorIndicator').classList.remove('connected');
+                };
+            } catch (error) {
+                console.error('❌ Connection failed:', error);
+                document.getElementById('connectionStatus').textContent = '❌ Error: ' + error.message;
+                document.getElementById('sessionIdInput').disabled = false;
+                alert('Failed to connect: ' + error.message);
+            }
+        }
+
+        function startTimerUpdates() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                updateTimers();
+            }, 100);
+        }
+
+        function updateTimers() {
+            const phases = ['baseline', 'math', 'social_media'];
+            const durations = { baseline: 120, math: 120, social_media: 300 };
+
+            for (const phase of phases) {
+                const startTime = state.phaseStartTimes[phase];
+                if (startTime) {
+                    const elapsed = (Date.now() - startTime) / 1000;
+                    const duration = durations[phase];
+                    const remaining = Math.max(0, duration - elapsed);
+                    const mins = Math.floor(remaining / 60);
+                    const secs = Math.floor(remaining % 60);
+                    const display = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+                    const timerId = phase === 'social_media' ? 'smTimer' : (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                    const el = document.getElementById(timerId);
+                    if (el) el.textContent = display;
+                }
+            }
+        }
+
+        function updatePhaseDisplay() {
+            for (const phase of ['baseline', 'math', 'social_media']) {
+                const element = document.getElementById(`phase-${phase}`);
+                if (element) {
+                    element.classList.remove('active', 'complete');
+                    if (state.currentPhase === phase) {
+                        element.classList.add('active');
+                    }
+                }
+            }
+        }
+
+        function updateStatisticsTable() {
+            for (const phase of ['baseline', 'math', 'social_media']) {
+                const data = state.phases[phase].data;
+                const count = data.length;
+                const avgHR = count > 0 ? Math.round(data.reduce((s, d) => s + d.hr, 0) / count) : 0;
+                const avgRMSSD = count > 0 ? (data.reduce((s, d) => s + d.rmssd, 0) / count).toFixed(1) : 0;
+
+                const countEl = document.getElementById(`stat-${phase}-count`);
+                const hrEl = document.getElementById(`stat-${phase}-hr`);
+                const rmssdEl = document.getElementById(`stat-${phase}-rmssd`);
+                const displayEl = document.getElementById(`stat-${phase}-display`);
+
+                if (countEl) countEl.textContent = count;
+                if (hrEl) hrEl.textContent = avgHR;
+                if (rmssdEl) rmssdEl.textContent = avgRMSSD;
+
+                // Update status - sync with Phase Manager
+                if (displayEl) {
+                    if (state.completedPhases.has(phase)) {
+                        displayEl.textContent = '✓ Complete';
+                        displayEl.style.color = '#2e7d32';
+                        displayEl.style.fontWeight = 'bold';
+                    } else if (state.currentPhase === phase) {
+                        displayEl.textContent = '⏳ In Progress';
+                        displayEl.style.color = '#667eea';
+                        displayEl.style.fontWeight = 'normal';
+                    } else {
+                        displayEl.textContent = '⏳ Waiting';
+                        displayEl.style.color = '#999';
+                        displayEl.style.fontWeight = 'normal';
+                    }
+                }
+            }
+        }
+
+        function updateChart() {
+            if (!chart) initializeChart();
+
+            const labels = [];
+            for (let i = 1; i <= Math.max(
+                state.phases.baseline.data.length,
+                state.phases.math.data.length,
+                state.phases.social_media.data.length
+            ); i++) {
+                labels.push(i);
+            }
+
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = state.phases.baseline.data.map(d => d.rmssd);
+            chart.data.datasets[1].data = state.phases.math.data.map(d => d.rmssd);
+            chart.data.datasets[2].data = state.phases.social_media.data.map(d => d.rmssd);
+            chart.update();
+        }
 
         function initializeChart() {
             const ctx = document.getElementById('hrvChart').getContext('2d');
@@ -488,230 +510,129 @@
                 type: 'line',
                 data: {
                     labels: [],
-                    datasets: [{
-                        label: 'RMSSD (ms)',
-                        data: [],
-                        borderColor: '#667eea',
-                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                        tension: 0.4,
-                        fill: true,
-                        pointRadius: 0,
-                        borderWidth: 2
-                    }]
+                    datasets: [
+                        { label: 'Baseline RMSSD', data: [], borderColor: '#667eea', backgroundColor: 'rgba(102, 126, 234, 0.1)', tension: 0.3, fill: true },
+                        { label: 'Math RMSSD', data: [], borderColor: '#f05757', backgroundColor: 'rgba(240, 87, 87, 0.1)', tension: 0.3, fill: true },
+                        { label: 'Social RMSSD', data: [], borderColor: '#ff9f40', backgroundColor: 'rgba(255, 159, 64, 0.1)', tension: 0.3, fill: true }
+                    ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top'
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: 100,
-                            title: {
-                                display: true,
-                                text: 'RMSSD (ms)'
-                            }
-                        },
-                        x: {
-                            display: false
-                        }
-                    }
+                    plugins: { legend: { display: true } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'RMSSD (ms)' } } }
                 }
             });
-        }
-
-        function simulateSensorConnection() {
-            setTimeout(() => {
-                state.sensorConnected = true;
-                document.getElementById('sensorIndicator').classList.add('connected');
-                document.getElementById('connectionStatus').textContent = '✓ Sensor connected (Signal: 4/5)';
-                document.getElementById('signalStrength').textContent = 'WiFi signal strength: Excellent';
-                updateStatusBadge('connected');
-            }, 2000);
-        }
-
-        function updateStatusBadge(status) {
-            const badge = document.getElementById('statusBadge');
-            if (status === 'connected') {
-                badge.innerHTML = '<span class="status-badge active">ACTIVE SESSION</span>';
-            }
-        }
-
-        function startDataStream() {
-            setInterval(() => {
-                if (state.sensorConnected) {
-                    const newData = generateSimulatedHRVData();
-                    updateLiveMetrics(newData);
-                    updateChart(newData);
-                }
-            }, CONFIG.UPDATE_INTERVAL);
-        }
-
-        function generateSimulatedHRVData() {
-            // Simulate HRV data based on current phase
-            let baseRMSSD = 50;
-            let baseHR = 70;
-
-            if (state.currentPhase === 'math') {
-                baseRMSSD = 28 + Math.random() * 10;
-                baseHR = 85 + Math.random() * 15;
-            } else if (state.currentPhase === 'social_media') {
-                baseRMSSD = 35 + Math.random() * 10;
-                baseHR = 80 + Math.random() * 12;
-            } else if (state.currentPhase === 'baseline') {
-                baseRMSSD = 52 + Math.random() * 5;
-                baseHR = 68 + Math.random() * 5;
-            }
-
-            return {
-                timestamp: Date.now(),
-                rmssd: Math.max(10, baseRMSSD + (Math.random() - 0.5) * 5),
-                hr: Math.round(baseHR + (Math.random() - 0.5) * 3),
-                phase: state.currentPhase
-            };
-        }
-
-        function updateLiveMetrics(data) {
-            document.getElementById('liveHR').textContent = data.hr;
-            document.getElementById('liveRMSSD').textContent = Math.round(data.rmssd * 10) / 10;
-
-            // Store in phase data
-            if (state.currentPhase && state.phaseData[state.currentPhase]) {
-                state.phaseData[state.currentPhase].rmssd.push(data.rmssd);
-                state.phaseData[state.currentPhase].hr.push(data.hr);
-            }
-
-            // Update statistics table
-            updateStatisticsTable();
-        }
-
-        function updateChart(data) {
-            if (chart && state.currentPhase) {
-                chart.data.labels.push(new Date().toLocaleTimeString());
-                chart.data.datasets[0].data.push(data.rmssd);
-
-                // Keep only last 100 points
-                if (chart.data.labels.length > 100) {
-                    chart.data.labels.shift();
-                    chart.data.datasets[0].data.shift();
-                }
-
-                chart.update('none');
-            }
-        }
-
-        function updateStatisticsTable() {
-            Object.keys(state.phaseData).forEach(phase => {
-                const data = state.phaseData[phase];
-                if (data.rmssd.length > 0) {
-                    const avgRMSSD = Math.round(data.rmssd.reduce((a, b) => a + b) / data.rmssd.length * 10) / 10;
-                    const peakHR = Math.max(...data.hr);
-
-                    document.getElementById(`stat-${phase}-rmssd`).textContent = avgRMSSD;
-                    document.getElementById(`stat-${phase}-hr`).textContent = peakHR;
-                    document.getElementById(`stat-${phase}-status`).textContent =
-                        state.currentPhase === phase ? '⏳ In Progress' : 'Complete';
-                }
-            });
-        }
-
-        function startPhaseTimer(phase, duration) {
-            state.currentPhase = phase;
-            let remaining = duration;
-
-            // Mark phase as active
-            document.querySelectorAll('.phase-item').forEach(el => {
-                el.classList.remove('active', 'complete');
-            });
-            document.querySelector(`.phase-item:has(.phase-name:contains('${phase}'))`);
-
-            const timerInterval = setInterval(() => {
-                if (phase === 'social_media') {
-                    // Update hidden timer display for experimenter
-                    const minutes = Math.floor(remaining / 60);
-                    const seconds = remaining % 60;
-                    document.getElementById('smTimer').textContent =
-                        `${minutes}:${seconds.toString().padStart(2, '0')} remaining`;
-                }
-
-                remaining--;
-
-                if (remaining < 0) {
-                    clearInterval(timerInterval);
-                    completePhase(phase);
-                }
-            }, 1000);
-
-            phaseTimers[phase] = timerInterval;
-        }
-
-        function completePhase(phase) {
-            state.currentPhase = null;
-            console.log(`Phase ${phase} completed`);
-        }
-
-        function sendManualAlert() {
-            console.log('Manual alert sent to participant');
-            document.getElementById('alertStatus').innerHTML =
-                '<div class="alert-status sent">✓ Alert sent to participant (2s ago)</div>';
-            setTimeout(() => {
-                document.getElementById('alertStatus').innerHTML =
-                    '<div class="alert-status waiting">Ready to send alerts manually if needed</div>';
-            }, 5000);
-        }
-
-        function saveNotes() {
-            state.notes = document.getElementById('notes').value;
-            alert('Notes saved');
         }
 
         function exportData() {
-            const csv = generateCSV();
-            downloadCSV(csv, `fomo_study_${state.sessionId || 'data'}.csv`);
-        }
-
-        function generateCSV() {
             let csv = 'Phase,Timestamp,HR,RMSSD\n';
-
-            Object.keys(state.phaseData).forEach(phase => {
-                const data = state.phaseData[phase];
-                data.rmssd.forEach((rmssd, index) => {
-                    csv += `${phase},${Date.now()},${data.hr[index]},${rmssd}\n`;
+            for (const phase of ['baseline', 'math', 'social_media']) {
+                state.phases[phase].data.forEach(d => {
+                    csv += `${phase},${d.timestamp},${d.hr},${d.rmssd}\n`;
                 });
+            }
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fomo-study-${state.sessionId}-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function sendTestData(phase) {
+            if (!state.sessionId) {
+                alert('Please join a session first');
+                return;
+            }
+
+            let testData = {};
+            if (phase === 'baseline') {
+                testData = { hr: Math.floor(Math.random() * 10) + 68, rmssd: Math.floor(Math.random() * 20) + 40 };
+            } else if (phase === 'math') {
+                testData = { hr: Math.floor(Math.random() * 15) + 95, rmssd: Math.floor(Math.random() * 10) + 15 };
+            } else if (phase === 'social_media') {
+                testData = { hr: Math.floor(Math.random() * 12) + 88, rmssd: Math.floor(Math.random() * 15) + 25 };
+            }
+
+            fetch(`${CONFIG.SERVER_URL}/api/hrv/${state.sessionId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phase: phase, hr: testData.hr, rmssd: testData.rmssd })
+            })
+            .then(r => r.json())
+            .then(data => console.log('✅ Test data sent:', testData))
+            .catch(err => {
+                console.error('❌ Failed to send test data:', err);
+                alert('Failed to send test data. Make sure server is running on port 3000.');
             });
-
-            return csv;
         }
 
-        function downloadCSV(csv, filename) {
-            const element = document.createElement('a');
-            element.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv));
-            element.setAttribute('download', filename);
-            element.style.display = 'none';
-            document.body.appendChild(element);
-            element.click();
-            document.body.removeChild(element);
-        }
+        function simulatePhaseComplete(phase) {
+            if (!state.sessionId) {
+                alert('Please join a session first');
+                return;
+            }
 
-        function newParticipant() {
-            if (confirm('Start new participant session?')) {
-                location.reload();
+            console.log('⏹️ Simulating phase completion for:', phase);
+
+            // Update local state
+            state.currentPhase = null;
+            state.completedPhases.add(phase);
+
+            // Update phase status element in Phase Manager
+            const statusEl = document.getElementById('stat-' + phase + '-status');
+            if (statusEl) {
+                statusEl.textContent = '✓ Complete';
+            }
+
+            // Update table status column
+            const displayEl = document.getElementById('stat-' + phase + '-display');
+            if (displayEl) {
+                displayEl.textContent = '✓ Complete';
+                displayEl.style.color = '#2e7d32';
+                displayEl.style.fontWeight = 'bold';
+            }
+
+            // Add visual complete class
+            const phaseEl = document.getElementById('phase-' + phase);
+            if (phaseEl) {
+                phaseEl.classList.remove('active');
+                phaseEl.classList.add('complete');
+            }
+
+            // Update timer
+            const timerId = phase === 'social_media' ? 'smTimer' :
+                           (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+            const timerEl = document.getElementById(timerId);
+            if (timerEl) {
+                timerEl.textContent = '✓ Done';
+            }
+
+            updatePhaseDisplay();
+            updateStatisticsTable();
+
+            // Check if all phases are complete
+            if (state.completedPhases.size === 3) {
+                showStudyComplete();
+            } else {
+                alert('✓ Phase "' + phase + '" marked as complete! (' + state.completedPhases.size + '/3)');
             }
         }
 
-        function setupEventListeners() {
-            // Simulated phase triggers (for testing)
-            document.addEventListener('keydown', (e) => {
-                if (e.key === '1') startPhaseTimer('baseline', 120);
-                if (e.key === '2') startPhaseTimer('math', 120);
-                if (e.key === '3') startPhaseTimer('social_media', 300);
-            });
+        function showStudyComplete() {
+            const overlay = document.getElementById('completionOverlay');
+            if (overlay) {
+                overlay.classList.add('show');
+            }
+            console.log('🎉 Study Complete - Showing notification to experimenter');
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeChart();
+            console.log('✓ Experimenter dashboard ready');
+        });
     </script>
 </body>
 </html>

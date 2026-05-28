@@ -13,6 +13,7 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
 
 // Initialize Express app
 const app = express();
@@ -149,12 +150,22 @@ app.get('/', (req, res) => {
 });
 
 // Create new session
-app.post('/api/session/create', (req, res) => {
+app.post('/api/session/create', async (req, res) => {
   const sessionId = `USER_${Date.now()}`;
   const session = new Session(sessionId);
   sessions.set(sessionId, session);
 
   console.log(`[${sessionId}] Session created`);
+
+  // Notify serial bridge of new session
+  try {
+    await axios.post('http://localhost:3001/api/session/notify', {
+      sessionId: sessionId
+    });
+    console.log(`[${sessionId}] Serial bridge notified`);
+  } catch (error) {
+    console.warn(`[${sessionId}] Could not notify serial bridge: ${error.message}`);
+  }
 
   res.json({
     success: true,
@@ -178,6 +189,27 @@ app.get('/api/session/:id', (req, res) => {
   });
 });
 
+// Validate HRV data quality
+function validateHRVData(hr, rmssd) {
+  /**
+   * Validate HRV measurements to detect sensor errors
+   * Returns: { valid: boolean, reason: string }
+   */
+  if (!hr || hr === 0) {
+    return { valid: false, reason: 'No heart rate detected' };
+  }
+  if (hr < 40 || hr > 200) {
+    return { valid: false, reason: 'Heart rate out of biological range: ' + hr };
+  }
+  if (!rmssd || rmssd === 0) {
+    return { valid: false, reason: 'No beat variability detected (RMSSD=0)' };
+  }
+  if (rmssd < 3) {
+    return { valid: false, reason: 'Very weak signal (RMSSD=' + rmssd + ')' };
+  }
+  return { valid: true, reason: 'Valid measurement' };
+}
+
 // Record HRV data
 app.post('/api/hrv/:sessionId', (req, res) => {
   const session = sessions.get(req.params.sessionId);
@@ -187,20 +219,35 @@ app.post('/api/hrv/:sessionId', (req, res) => {
 
   const { phase, hr, rmssd } = req.body;
 
-  if (phase && session.data[phase]) {
-    session.addHRVData(phase, { hr, rmssd });
+  // Validate data quality
+  const validation = validateHRVData(hr, rmssd);
 
-    // Broadcast to experimenter dashboard
+  if (phase && session.data[phase]) {
+    // Only record valid data
+    if (validation.valid) {
+      session.addHRVData(phase, { hr, rmssd });
+      console.log(`[${req.params.sessionId}] Valid HRV data recorded: HR=${hr}, RMSSD=${rmssd}`);
+    } else {
+      console.warn(`[${req.params.sessionId}] Invalid HRV data rejected: ${validation.reason}`);
+    }
+
+    // Always broadcast to experimenter (so they see the issue)
     broadcastToSession(req.params.sessionId, {
       type: 'hrv_update',
       phase: phase,
       hr: hr,
       rmssd: rmssd,
+      valid: validation.valid,
+      validationReason: validation.reason,
       timestamp: new Date().toISOString()
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true,
+    dataValid: validation.valid,
+    validationReason: validation.reason
+  });
 });
 
 // Start phase
@@ -254,6 +301,16 @@ app.post('/api/event/:sessionId', (req, res) => {
 
   // Handle different event types
   switch (action) {
+    case 'phase_start':
+      // Notify serial bridge about phase change
+      try {
+        axios.post('http://localhost:3001/api/phase/' + req.params.sessionId + '/start/' + data.phase, {})
+          .then(() => console.log(`[${req.params.sessionId}] Serial bridge notified of phase change: ${data.phase}`))
+          .catch(err => console.warn(`Could not notify serial bridge: ${err.message}`));
+      } catch (error) {
+        console.warn(`Error notifying serial bridge: ${error.message}`);
+      }
+      break;
     case 'math_answers':
       session.mathAnswers = data;
       break;
@@ -391,14 +448,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
-server.listen(CONFIG.PORT, () => {
+// Start server - Listen on all network interfaces (0.0.0.0) so remote devices can connect
+server.listen(CONFIG.PORT, '0.0.0.0', () => {
   console.log(`
 ╔═══════════════════════════════════════════╗
 ║   FOMO Study - Backend Server              ║
 ╚═══════════════════════════════════════════╝
 
 Server running on http://localhost:${CONFIG.PORT}
+Remote access: http://10.20.32.49:${CONFIG.PORT}
 
 Configuration:
 - Baseline duration: ${CONFIG.BASELINE_DURATION}s

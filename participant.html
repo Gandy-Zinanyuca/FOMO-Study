@@ -246,22 +246,171 @@
                 font-size: 20px;
             }
         }
+
+        /* DEBUG PANEL */
+        .debug-panel {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: 350px;
+            max-height: 400px;
+            background: #1e1e1e;
+            color: #00ff00;
+            font-family: monospace;
+            font-size: 11px;
+            overflow-y: auto;
+            border-left: 2px solid #00ff00;
+            border-top: 2px solid #00ff00;
+            padding: 10px;
+            z-index: 10000;
+            display: none;
+        }
+        .debug-panel.visible { display: block; }
+        .debug-panel h3 { margin: 0 0 10px 0; color: #00ff00; border-bottom: 1px solid #00ff00; padding-bottom: 5px; }
+        .debug-item { margin: 5px 0; padding: 5px; background: rgba(0,255,0,0.1); border-left: 2px solid #00ff00; word-break: break-all; }
+        .debug-item.error { background: rgba(255,0,0,0.1); color: #ff6666; border-left-color: #ff6666; }
+        .debug-toggle { position: fixed; bottom: 20px; right: 20px; background: #667eea; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; z-index: 9999; font-size: 12px; }
+        .debug-toggle:hover { background: #764ba2; }
+
+        /* SENSOR ERROR BANNER */
+        .sensor-error-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #d32f2f;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 10001;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .sensor-error-banner.show {
+            display: block;
+        }
+
+        .sensor-error-banner p {
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* SESSION ID DISPLAY */
+        .session-id-card {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 9998;
+            display: none;
+            max-width: 350px;
+        }
+        .session-id-card.visible { display: block; }
+        .session-id-card h4 { margin: 0 0 8px 0; color: #667eea; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .session-id-display {
+            background: #f0f4ff;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+            word-break: break-all;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            width: 100%;
+            font-weight: bold;
+        }
+        .copy-btn:hover { background: #764ba2; }
+        .copy-btn.copied { background: #4caf50; }
     </style>
 </head>
 <body>
+    <!-- SENSOR ERROR BANNER -->
+    <div class="sensor-error-banner" id="sensorErrorBanner">
+        <p>⚠️ DATA NOT MEASURING CORRECTLY</p>
+        <p style="font-size: 14px; margin-top: 8px;">Check your finger placement on the sensor</p>
+    </div>
+
+    <!-- SESSION ID CARD - FOR EXPERIMENTER TO COPY -->
+    <div class="session-id-card" id="sessionIdCard">
+        <h4>🔗 Participant ID</h4>
+        <div class="session-id-display" id="sessionIdDisplay">
+            Waiting for session...
+        </div>
+        <button class="copy-btn" onclick="copySessionId(event)">Copy ID</button>
+        <div style="font-size: 11px; color: #666; margin-top: 8px; text-align: center;">
+            Share this ID with the experimenter
+        </div>
+    </div>
+
     <div class="container">
         <!-- WELCOME SCREEN -->
         <div id="welcome" class="phase visible">
-            <h1>Welcome to the Study</h1>
+            <h1>Research Study</h1>
+
+            <!-- PARTICIPANT ID CARD - VISIBLE ON WELCOME -->
+            <div style="background: #e3f2fd; border: 2px solid #667eea; border-radius: 10px; padding: 15px; margin-bottom: 25px; text-align: center;">
+                <div style="font-size: 12px; color: #667eea; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+                    📱 Your Participant ID
+                </div>
+                <div style="background: white; padding: 12px; border-radius: 5px; font-family: 'Courier New', monospace; font-size: 18px; color: #333; font-weight: bold; word-break: break-all; margin-bottom: 10px;" id="participantIdDisplay">
+                    Loading...
+                </div>
+                <button onclick="copyParticipantId(event)" style="background: #667eea; color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%;">
+                    📋 Copy ID for Experimenter
+                </button>
+                <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                    Share this ID with the experimenter to begin the session
+                </div>
+            </div>
+
             <div class="instructions">
-                <p>Thank you for participating in this research study about social media and stress.</p>
-                <p style="margin-top: 20px;">The study will consist of 4 phases:</p>
+                <p style="font-size: 16px; line-height: 1.8;">This study involves placing your finger on a heart rate sensor while you complete a few activities.</p>
+
+                <p style="margin-top: 20px;"><strong>What will happen:</strong></p>
                 <ul>
-                    <li><strong>Baseline:</strong> Rest for 2 minutes</li>
-                    <li><strong>Math Challenge:</strong> Solve math problems for 2 minutes</li>
-                    <li><strong>Social Media:</strong> Browse social media for 5 minutes</li>
-                    <li><strong>Questionnaire:</strong> Answer a few quick questions</li>
+                    <li>You'll be asked to relax quietly</li>
+                    <li>You'll solve some math problems</li>
+                    <li>You'll use social media freely</li>
                 </ul>
+
+                <p style="margin-top: 20px;"><strong>⏱️ Duration:</strong> About 7 minutes total</p>
+
+                <p style="margin-top: 20px;"><strong>🔔 Notifications:</strong></p>
+                <ul>
+                    <li>You'll receive a <strong>sound and vibration</strong> when each activity changes</li>
+                    <li>If there's any issue with the sensor, we'll notify you</li>
+                </ul>
+
+                <p style="margin-top: 20px; color: #667eea; font-weight: bold;">Just relax and be yourself during this study.</p>
             </div>
             <div class="status">
                 <span class="sensor-indicator" id="sensorIndicator"></span>
@@ -272,55 +421,55 @@
 
         <!-- PHASE 1: BASELINE -->
         <div id="baseline" class="phase hidden-content">
-            <h1>Phase 1: Baseline</h1>
-            <div class="timer" id="baselineTimer">2:00</div>
+            <h1>Phase 1 (1 minute)</h1>
+            <div class="timer" id="baselineTimer">1:00</div>
             <div class="instructions">
-                <p><strong>Instructions:</strong></p>
                 <ul>
-                    <li>Sit quietly and relax</li>
-                    <li>Place your index finger on the heart rate sensor (fingerprint area)</li>
-                    <li>Keep it still and in contact with the sensor</li>
-                    <li>Keep your phone away</li>
+                    <li>Sit comfortably and relax</li>
+                    <li>Place your <strong>index finger</strong> on the heart rate sensor (fingerprint area)</li>
+                    <li>Keep it still and make good contact with the sensor</li>
+                    <li>Avoid movement and keep your phone away</li>
                 </ul>
             </div>
             <div class="status good">
                 <span class="sensor-indicator connected"></span>
-                <span>Sensor detecting heartbeat</span>
+                <span>✓ Sensor detecting heartbeat</span>
             </div>
         </div>
 
         <!-- PHASE 2: MATH CHALLENGE -->
         <div id="math" class="phase hidden-content">
-            <h1>Phase 2: Math Challenge</h1>
-            <div class="timer" id="mathTimer">2:00</div>
+            <h1>Phase 2 (1 minute)</h1>
+            <div class="timer" id="mathTimer">1:00</div>
             <div style="margin: 20px 0; color: #666; font-size: 14px;">
-                Keep your finger on the sensor while solving the math problems.
+                <p><strong>Solve as many math problems as you can.</strong></p>
+                <p style="margin-top: 10px;"><strong>Keep your finger on the sensor.</strong></p>
             </div>
             <div id="mathProblems"></div>
             <div class="status good">
                 <span class="sensor-indicator connected"></span>
-                <span>Sensor contact: GOOD</span>
+                <span>✓ Sensor contact: GOOD</span>
             </div>
         </div>
 
         <!-- PHASE 3: SOCIAL MEDIA -->
         <div id="socialMedia" class="phase hidden-content">
-            <h1>Phase 3: Social Media</h1>
+            <h1>Phase 3 (5 minutes)</h1>
             <div class="instructions">
-                <p><strong>Instructions:</strong></p>
+                <p><strong>Pick up your phone and open a social media app.</strong></p>
+                <p style="margin-top: 15px;"><strong>📱 Suggested activities:</strong></p>
                 <ul>
-                    <li>Remove your finger from the sensor</li>
-                    <li>Pick up your PHONE</li>
-                    <li>Open Instagram or WhatsApp</li>
                     <li>Turn on notifications</li>
-                    <li>Check stories from friends</li>
-                    <li>Scroll naturally</li>
+                    <li>Check what's happening with your friends - look at stories and recent messages</li>
+                    <li>Scroll through your feed</li>
+                    <li>Like posts and reply to messages</li>
+                    <li>Use apps like: Instagram, WhatsApp, Snapchat, Facebook, TikTok</li>
                 </ul>
             </div>
-            <div class="status">
-                The study will notify you when time is up (vibration + sound).
+            <div class="status" style="background: #fff3e0; border-left-color: #ff9800;">
+                ⏱️ You have 5 minutes. A sound/vibration will alert you when time is up.
             </div>
-            <button onclick="startSocialMedia()">Start Browsing</button>
+            <button onclick="startSocialMedia()">Start</button>
         </div>
 
         <!-- PHASE 3B: SOCIAL MEDIA IN PROGRESS (NO TIMER) -->
@@ -368,21 +517,28 @@
         <div id="completion" class="phase hidden-content">
             <h1>✓ Study Complete</h1>
             <div class="completion-message">
-                Thank you for participating!
+                Thank you for participating in this research!
             </div>
             <div class="instructions" style="text-align: center;">
-                <p>Your data has been recorded.</p>
-                <p style="margin-top: 20px;">You can now remove the sensor.</p>
+                <p><strong>Your heart rate data has been recorded.</strong></p>
+                <p style="margin-top: 15px; color: #667eea; font-weight: bold;">📧 Your results have been emailed to you</p>
+                <p style="margin-top: 20px; color: #666; font-size: 14px;">You can now remove the sensor.</p>
             </div>
         </div>
     </div>
 
     <script>
         // Configuration
+        // Dynamically detect server URL based on page location
+        const getServerUrl = () => {
+            const hostname = window.location.hostname;
+            return `http://${hostname}:3000`;
+        };
+
         const CONFIG = {
-            SERVER_URL: 'http://localhost:3000',
-            BASELINE_DURATION: 120, // seconds
-            MATH_DURATION: 120, // seconds
+            SERVER_URL: getServerUrl(),
+            BASELINE_DURATION: 60, // seconds (1 minute) - reduced for more stress
+            MATH_DURATION: 60, // seconds (1 minute) - reduced for more stress
             SOCIAL_MEDIA_DURATION: 300, // seconds (5 minutes)
             MATH_PROBLEMS: [
                 { problem: '47 × 8 = ', correct: 376 },
@@ -399,11 +555,20 @@
             sessionId: generateSessionId(),
             currentPhase: 'welcome',
             sensorConnected: false,
-            mathAnswers: {}
+            sensorDataReceived: false, // Track if we're actually getting HRV data
+            sensorQuality: 'unknown', // 'good', 'poor', 'invalid', 'unknown'
+            lastHRV: { hr: 0, rmssd: 0, beatCount: 0 },
+            mathAnswers: {},
+            ws: null,
+            sensorErrorShown: false // Track if error already shown to avoid spam
         };
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
+            // Display participant ID immediately on welcome screen
+            displayParticipantIdOnWelcome();
+
+            // Check server connection
             checkSensorConnection();
             generateMathProblems();
         });
@@ -413,20 +578,263 @@
             return 'USER_' + Date.now();
         }
 
+        function displayParticipantIdOnWelcome() {
+            // Show participant ID on welcome screen immediately
+            const idDisplay = document.getElementById('participantIdDisplay');
+            if (idDisplay) {
+                idDisplay.textContent = state.sessionId;
+                console.log('📱 Participant ID displayed on welcome screen:', state.sessionId);
+            }
+        }
+
+        function copyParticipantId(event) {
+            const participantId = state.sessionId;
+            navigator.clipboard.writeText(participantId).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.style.background = '#4caf50';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#667eea';
+                }, 2000);
+                console.log('✓ Participant ID copied to clipboard');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Participant ID: ' + participantId);
+            });
+        }
+
         function checkSensorConnection() {
-            // Simulate sensor check (would be real WebSocket check with server)
-            setTimeout(() => {
-                state.sensorConnected = true;
-                updateSensorIndicator();
-            }, 2000);
+            // Check real connection to server
+            fetch(`${CONFIG.SERVER_URL}/api/health`)
+                .then(response => {
+                    if (response.ok) {
+                        state.sensorConnected = true;
+                        updateSensorIndicator();
+                        connectWebSocket();
+                    }
+                })
+                .catch(error => {
+                    console.error('Server connection failed:', error);
+                    setTimeout(checkSensorConnection, 3000);
+                });
+        }
+
+        function connectWebSocket() {
+            const protocol = CONFIG.SERVER_URL.startsWith('https') ? 'wss' : 'ws';
+            const wsUrl = CONFIG.SERVER_URL.replace(/^https?/, protocol);
+
+            try {
+                state.ws = new WebSocket(wsUrl);
+
+                state.ws.onopen = () => {
+                    console.log('WebSocket connected');
+                    state.sensorConnected = true;
+                    updateSensorIndicator();
+                };
+
+                state.ws.onmessage = (event) => {
+                    console.log('Message from server:', event.data);
+                    const message = JSON.parse(event.data);
+
+                    if (message.type === 'alert') {
+                        playAlert();
+                    }
+
+                    // Track if we're receiving HRV data
+                    if (message.type === 'hrv_update') {
+                        state.sensorDataReceived = true;
+
+                        // Store HRV data and validate sensor quality
+                        state.lastHRV = {
+                            hr: message.hr || 0,
+                            rmssd: message.rmssd || 0,
+                            beatCount: message.beatCount || 0
+                        };
+
+                        validateSensorQuality(state.lastHRV);
+                        updateSensorIndicator();
+                        console.log('📊 HRV data received:', state.lastHRV, 'Quality:', state.sensorQuality);
+                    }
+                };
+
+                state.ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    state.sensorConnected = false;
+                    updateSensorIndicator();
+                };
+
+                state.ws.onclose = () => {
+                    console.log('WebSocket closed');
+                    state.sensorConnected = false;
+                    updateSensorIndicator();
+                };
+            } catch (error) {
+                console.error('WebSocket connection error:', error);
+            }
+        }
+
+        function validateSensorQuality(hrv) {
+            /**
+             * Validate HRV data quality to detect poor finger placement
+             * Priority: HR and RMSSD values are more reliable than beatCount
+             * (beatCount can be 0 right after phase change, but HR/RMSSD still valid)
+             */
+
+            let quality = 'good';
+            let errorMessage = null;
+
+            // If BOTH HR and RMSSD are 0, sensor is definitely not working
+            if ((!hrv.hr || hrv.hr === 0) && (!hrv.rmssd || hrv.rmssd === 0)) {
+                quality = 'invalid';
+                errorMessage = '⚠️ No sensor data detected - check sensor contact';
+            }
+            // If we have HR data, validate it
+            else if (hrv.hr && hrv.hr > 0) {
+                if (hrv.hr < 40 || hrv.hr > 200) {
+                    quality = 'poor';
+                    errorMessage = '⚠️ Unusual heart rate (' + hrv.hr + ' BPM) - adjust sensor placement';
+                } else if (hrv.rmssd > 0 && hrv.rmssd < 3) {
+                    quality = 'poor';
+                    errorMessage = '⚠️ Weak signal - ensure finger is steady on sensor';
+                } else {
+                    quality = 'good';
+                }
+            }
+            // If we have RMSSD data but no HR, still check RMSSD
+            else if (hrv.rmssd && hrv.rmssd > 0) {
+                if (hrv.rmssd < 3) {
+                    quality = 'poor';
+                    errorMessage = '⚠️ Weak signal - ensure finger is steady on sensor';
+                } else {
+                    quality = 'good';
+                }
+            }
+
+            state.sensorQuality = quality;
+
+            // Show error alert if quality is poor or invalid
+            if ((quality === 'poor' || quality === 'invalid') && !state.sensorErrorShown) {
+                showSensorErrorAlert(errorMessage);
+                state.sensorErrorShown = true;
+
+                // Reset error flag after 10 seconds to allow new alerts
+                setTimeout(() => {
+                    state.sensorErrorShown = false;
+                }, 10000);
+            }
+            // Clear error flag if quality is good
+            else if (quality === 'good') {
+                state.sensorErrorShown = false;
+                clearSensorErrorAlert();
+            }
+        }
+
+        function showSensorErrorAlert(message) {
+            console.log('🚨 Sensor Error:', message);
+
+            // Show prominent red banner at top
+            const banner = document.getElementById('sensorErrorBanner');
+            if (banner) {
+                banner.classList.add('show');
+            }
+
+            // Update status with error
+            const statusText = document.querySelector('.status span');
+            if (statusText && state.currentPhase !== 'welcome') {
+                statusText.textContent = message;
+                statusText.style.color = '#d32f2f';
+            }
+
+            // Show notification if available
+            if (Notification.permission === 'granted') {
+                new Notification('Sensor Issue', {
+                    body: message.replace(/⚠️ /, ''),
+                    tag: 'sensor-error'
+                });
+            }
+
+            // Play warning sound
+            playWarningSound();
+        }
+
+        function clearSensorErrorAlert() {
+            // Hide prominent red banner
+            const banner = document.getElementById('sensorErrorBanner');
+            if (banner) {
+                banner.classList.remove('show');
+            }
+
+            const statusText = document.querySelector('.status span');
+            if (statusText) {
+                statusText.style.color = 'inherit';
+            }
+        }
+
+        function playWarningSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+                // First beep
+                const osc1 = audioContext.createOscillator();
+                const gain1 = audioContext.createGain();
+                osc1.connect(gain1);
+                gain1.connect(audioContext.destination);
+
+                osc1.frequency.value = 400;
+                osc1.type = 'sine';
+                gain1.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gain1.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+                osc1.start(audioContext.currentTime);
+                osc1.stop(audioContext.currentTime + 0.2);
+
+                // Second beep (double beep pattern)
+                const osc2 = audioContext.createOscillator();
+                const gain2 = audioContext.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioContext.destination);
+
+                osc2.frequency.value = 400;
+                osc2.type = 'sine';
+                gain2.gain.setValueAtTime(0.2, audioContext.currentTime + 0.3);
+                gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+                osc2.start(audioContext.currentTime + 0.3);
+                osc2.stop(audioContext.currentTime + 0.5);
+            } catch (error) {
+                console.warn('Could not play warning sound:', error);
+            }
         }
 
         function updateSensorIndicator() {
             const indicator = document.getElementById('sensorIndicator');
             const statusText = document.querySelector('.status span');
-            if (state.sensorConnected) {
+
+            if (!state.sensorConnected) {
+                indicator.classList.remove('connected');
+                statusText.textContent = '⏳ Connecting...';
+            } else if (state.currentPhase === 'welcome') {
+                // On welcome screen, just show server connection
                 indicator.classList.add('connected');
-                statusText.textContent = '✓ Sensor connected to network';
+                statusText.textContent = '✓ Ready to start (press Start when ready)';
+            } else {
+                // During study phases, show sensor quality
+                if (!state.sensorDataReceived) {
+                    indicator.classList.remove('connected');
+                    statusText.textContent = '⏳ Waiting for sensor data...';
+                } else if (state.sensorQuality === 'good') {
+                    indicator.classList.add('connected');
+                    statusText.textContent = '✓ Sensor is active and recording';
+                    statusText.style.color = 'inherit';
+                } else if (state.sensorQuality === 'poor') {
+                    indicator.classList.add('connected');
+                    // Error message shown by showSensorErrorAlert
+                } else if (state.sensorQuality === 'invalid') {
+                    indicator.classList.remove('connected');
+                    // Error message shown by showSensorErrorAlert
+                }
             }
         }
 
@@ -446,6 +854,8 @@
         }
 
         function showPhase(phaseName) {
+            console.log('🔄 Attempting to show phase:', phaseName);
+
             // Hide all phases
             document.querySelectorAll('.phase').forEach(phase => {
                 phase.classList.remove('visible');
@@ -457,33 +867,122 @@
             if (phase) {
                 phase.classList.remove('hidden-content');
                 phase.classList.add('visible');
+                console.log('✓ Phase displayed:', phaseName);
+            } else {
+                console.error('✗ Phase element not found:', phaseName);
             }
 
             state.currentPhase = phaseName;
+
+            // Update sensor indicator status when phase changes
+            updateSensorIndicator();
+        }
+
+        function displaySessionId() {
+            const card = document.getElementById('sessionIdCard');
+            const display = document.getElementById('sessionIdDisplay');
+            display.textContent = state.sessionId;
+            card.classList.add('visible');
+            console.log('📱 Session ID displayed for experimenter to copy');
+        }
+
+        function copySessionId(e) {
+            const sessionId = state.sessionId;
+            navigator.clipboard.writeText(sessionId).then(() => {
+                const btn = e.target;
+                btn.textContent = '✓ Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy Session ID';
+                    btn.classList.remove('copied');
+                }, 2000);
+                console.log('✓ Session ID copied to clipboard');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Session ID: ' + sessionId);
+            });
+        }
+
+        function registerSessionId() {
+            if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+                console.log('⏳ WebSocket not ready, retrying in 500ms');
+                setTimeout(registerSessionId, 500);
+                return;
+            }
+
+            const registerMsg = {
+                type: 'register',
+                sessionId: state.sessionId,
+                clientType: 'participant'
+            };
+
+            console.log('📤 Participant registering with WebSocket:', state.sessionId);
+            state.ws.send(JSON.stringify(registerMsg));
+            console.log('✓ Registration message sent');
         }
 
         function startStudy() {
+            console.log('🚀 Starting study...');
             if (!state.sensorConnected) {
                 alert('Sensor not connected. Please check connection and try again.');
                 return;
             }
-            sendToServer('phase_start', { phase: 'baseline' });
-            showPhase('baseline');
-            startPhaseTimer('baseline', CONFIG.BASELINE_DURATION);
+
+            // Create session on server first
+            fetch(`${CONFIG.SERVER_URL}/api/session/create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sessionId: state.sessionId })
+            })
+            .then(response => response.json())
+            .then(result => {
+                console.log('✓ Session created:', result);
+                // Update state with the NEW session ID from server
+                state.sessionId = result.sessionId;
+                console.log('📍 Using session ID:', state.sessionId);
+
+                // Display session ID for experimenter to copy
+                displaySessionId();
+
+                // Register the session ID with WebSocket
+                registerSessionId();
+
+                // Now start the study
+                console.log('→ Starting baseline phase');
+                sendToServer('phase_start', { phase: 'baseline' });
+                showPhase('baseline');
+                startPhaseTimer('baseline', CONFIG.BASELINE_DURATION);
+            })
+            .catch(error => {
+                console.error('❌ Error creating session:', error);
+                alert('Failed to create session. Please try again.');
+            });
         }
 
         function startPhaseTimer(phase, duration) {
+            console.log('⏱️ Starting timer for phase:', phase, 'duration:', duration);
             let remaining = duration;
             const timerElement = document.getElementById(phase + 'Timer');
+
+            if (timerElement) {
+                console.log('✓ Timer element found for phase:', phase);
+            } else {
+                console.log('ℹ️ No visible timer for phase:', phase, '(hidden timer)');
+            }
 
             const interval = setInterval(() => {
                 const minutes = Math.floor(remaining / 60);
                 const seconds = remaining % 60;
-                timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                // Only update timer if element exists (social_media phase has hidden timer)
+                if (timerElement) {
+                    timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                }
 
                 remaining--;
 
                 if (remaining < 0) {
+                    console.log('⏰ Timer expired for phase:', phase);
                     clearInterval(interval);
                     completePhase(phase);
                 }
@@ -491,28 +990,52 @@
         }
 
         function completePhase(phase) {
+            console.log('⏱️ Phase completed:', phase);
+
             // Play alert sound and vibration
             playAlert();
 
-            // Send completion to server
-            sendToServer('phase_complete', { phase: phase });
+            // Send completion to server - normalize phase name
+            let normalizedPhase = phase;
+            if (phase === 'socialMedia' || phase === 'socialMediaProgress') {
+                normalizedPhase = 'social_media';
+            }
+            sendToServer('phase_complete', { phase: normalizedPhase });
 
             // Move to next phase
             setTimeout(() => {
-                if (phase === 'baseline') {
-                    showPhase('math');
-                    startPhaseTimer('math', CONFIG.MATH_DURATION);
-                } else if (phase === 'math') {
-                    // Save math answers
-                    CONFIG.MATH_PROBLEMS.forEach((_, index) => {
-                        const answer = document.getElementById(`math${index}`).value;
-                        state.mathAnswers[`problem${index}`] = answer;
-                    });
-                    sendToServer('math_answers', state.mathAnswers);
+                try {
+                    if (phase === 'baseline') {
+                        console.log('✓ Baseline phase complete → Moving to Math');
+                        // IMPORTANT: Send phase_start BEFORE showing the phase
+                        sendToServer('phase_start', { phase: 'math' });
+                        showPhase('math');
+                        startPhaseTimer('math', CONFIG.MATH_DURATION);
+                    } else if (phase === 'math') {
+                        console.log('✓ Math phase complete → Moving to Social Media');
+                        // Save math answers
+                        CONFIG.MATH_PROBLEMS.forEach((_, index) => {
+                            const answerInput = document.getElementById(`math${index}`);
+                            const answer = answerInput ? answerInput.value : '';
+                            state.mathAnswers[`problem${index}`] = answer;
+                        });
+                        console.log('📝 Math answers saved:', state.mathAnswers);
+                        sendToServer('math_answers', state.mathAnswers);
 
-                    showPhase('socialMedia');
-                } else if (phase === 'social_media') {
-                    showPhase('questionnaire');
+                        // IMPORTANT: Send phase_start BEFORE showing the phase
+                        sendToServer('phase_start', { phase: 'social_media' });
+                        showPhase('socialMedia');
+                    } else if (phase === 'social_media' || phase === 'socialMedia' || phase === 'socialMediaProgress') {
+                        console.log('✓ Social Media phase complete → Moving to Completion');
+                        // Skip questionnaire - participants fill different form
+                        // Send completion event
+                        sendToServer('phase_complete', { phase: 'social_media' });
+                        showPhase('completion');
+                    } else {
+                        console.log('⚠️ Unknown phase:', phase);
+                    }
+                } catch (error) {
+                    console.error('❌ Error in phase completion:', error);
                 }
             }, 500);
         }
@@ -583,18 +1106,140 @@
 
             console.log('Sending to server:', payload);
 
-            // Would send to actual server
-            // fetch(`${CONFIG.SERVER_URL}/api/event`, {
-            //     method: 'POST',
-            //     headers: { 'Content-Type': 'application/json' },
-            //     body: JSON.stringify(payload)
-            // });
+            // Send to actual server
+            fetch(`${CONFIG.SERVER_URL}/api/event/${state.sessionId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(result => {
+                console.log('Server response:', result);
+            })
+            .catch(error => {
+                console.error('Error sending to server:', error);
+            });
         }
 
         // Request notification permission
         if (Notification.permission === 'default') {
             Notification.requestPermission();
         }
+
+        // ===== DEBUG PANEL =====
+        function initDebugPanel() {
+            const debugButton = document.createElement('button');
+            debugButton.className = 'debug-toggle';
+            debugButton.textContent = '🔧 Debug';
+            debugButton.onclick = toggleDebugPanel;
+            document.body.appendChild(debugButton);
+
+            const debugPanel = document.createElement('div');
+            debugPanel.className = 'debug-panel';
+            debugPanel.id = 'debugPanel';
+            document.body.appendChild(debugPanel);
+
+            updateDebugPanel();
+            setInterval(updateDebugPanel, 500);
+        }
+
+        function toggleDebugPanel() {
+            const panel = document.getElementById('debugPanel');
+            panel.classList.toggle('visible');
+        }
+
+        function updateDebugPanel() {
+            const panel = document.getElementById('debugPanel');
+            if (!panel.classList.contains('visible')) return;
+
+            const ws = state.ws ? (state.ws.readyState === 1 ? '✓ Connected' : '✗ Disconnected') : '✗ No WS';
+            const phase = state.currentPhase || 'none';
+            const sessionId = state.sessionId.substring(0, 15) + '...';
+
+            panel.innerHTML = `
+                <h3>PARTICIPANT DEBUG</h3>
+                <div class="debug-item">Session: ${sessionId}</div>
+                <div class="debug-item">Phase: ${phase}</div>
+                <div class="debug-item ${state.sensorConnected ? 'success' : 'error'}">Connection: ${state.sensorConnected ? '✓ Connected' : '✗ No Connect'}</div>
+                <div class="debug-item ${state.sensorDataReceived ? 'success' : 'error'}">Sensor Data: ${state.sensorDataReceived ? '✓ Receiving' : '✗ Waiting'}</div>
+                <div class="debug-item ${ws.includes('✓') ? 'success' : 'error'}">WebSocket: ${ws}</div>
+                <h3 style="margin-top: 15px;">SHORTCUTS</h3>
+                <div class="debug-item" style="background: rgba(100,200,255,0.2); border-left-color: #64c8ff; font-size: 10px;">
+                  F1 = Skip phase<br>
+                  Alt+1 = Baseline<br>
+                  Alt+2 = Math<br>
+                  Alt+3 = Social<br>
+                  Alt+4 = Done
+                </div>
+                <h3 style="margin-top: 15px;">BUTTONS</h3>
+                <button onclick="simulatePhaseComplete()" style="width: 100%; padding: 5px; margin: 5px 0; background: #667eea; color: white; border: none; cursor: pointer; font-size: 12px;">Skip Phase (F1)</button>
+                <button onclick="console.log(state)" style="width: 100%; padding: 5px; margin: 5px 0; background: #667eea; color: white; border: none; cursor: pointer; font-size: 12px;">Log State</button>
+            `;
+        }
+
+        function simulatePhaseComplete() {
+            if (confirm('Skip current phase?')) {
+                console.log('🚀 DEBUG: Manually skipping phase:', state.currentPhase);
+
+                // Get the current phase
+                const currentPhase = state.currentPhase;
+
+                // Determine if we can skip from this phase
+                const skipPhases = ['baseline', 'math', 'social_media', 'socialMedia'];
+                if (!skipPhases.includes(currentPhase)) {
+                    console.warn('⚠️ Cannot skip from phase:', currentPhase);
+                    return;
+                }
+
+                // Play alert to confirm skip
+                playAlert();
+
+                // Complete the current phase (this handles the transition)
+                console.log('✓ Completing phase:', currentPhase);
+                completePhase(currentPhase);
+            }
+        }
+
+        // Keyboard shortcuts for testing
+        document.addEventListener('keydown', (e) => {
+            // Only respond to function keys or Alt+key combinations
+            if (e.key === 'F1') {
+                e.preventDefault();
+                console.log('🧪 F1: Skipping to next phase');
+                simulatePhaseComplete();
+            }
+            // Alt+1 = skip to baseline, Alt+2 = skip to math, Alt+3 = skip to social_media
+            if (e.altKey) {
+                if (e.key === '1') {
+                    e.preventDefault();
+                    console.log('🧪 Alt+1: Jumping to baseline');
+                    showPhase('baseline');
+                    startPhaseTimer('baseline', CONFIG.BASELINE_DURATION);
+                }
+                if (e.key === '2') {
+                    e.preventDefault();
+                    console.log('🧪 Alt+2: Jumping to math');
+                    showPhase('math');
+                    startPhaseTimer('math', CONFIG.MATH_DURATION);
+                }
+                if (e.key === '3') {
+                    e.preventDefault();
+                    console.log('🧪 Alt+3: Jumping to social media');
+                    showPhase('socialMedia');
+                    startPhaseTimer('social_media', CONFIG.SOCIAL_MEDIA_DURATION);
+                }
+                if (e.key === '4') {
+                    e.preventDefault();
+                    console.log('🧪 Alt+4: Jumping to completion');
+                    showPhase('completion');
+                }
+            }
+        });
+
+        // Start debug panel on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(initDebugPanel, 500);
+        });
     </script>
 </body>
 </html>
