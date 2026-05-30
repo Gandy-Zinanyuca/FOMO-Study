@@ -1,564 +1,480 @@
-# FOMO Study - IoT Heart Rate Variability System
+# 📱 FOMO Study: Heart Rate Variability & Stress Response Analysis
 
-A complete, research-grade IoT system for measuring stress/FOMO responses using HRV (Heart Rate Variability) with professional-grade signal conditioning and dual interfaces for participants and experimenters.
+## Overview
 
-## ✨ Features
+The **FOMO Study** is a real-time physiological research system that measures **Heart Rate Variability (HRV)** as a stress biomarker across three experimental phases. It captures how stress and anxiety (FOMO) affect the autonomic nervous system through changes in heart rate patterns.
 
-- 🎯 **Research-Quality HRV Measurement** (90-95% accuracy with PulseSensor library)
-- 📱 **Participant Interface** - Clean, unbiased study workflow
-- 📊 **Experimenter Dashboard** - Real-time HRV monitoring with hidden timers
-- 🔇 **No Reactivity Bias** - Experimenter in separate room, auto-alerts (no voice)
-- 📡 **Arduino Support** - Works with Arduino UNO + HW-827 or MAX30102
-- 🎨 **Professional Signal Processing** - Low-pass filtering, adaptive thresholding
-- 📈 **RMSSD Calculation** - Stress metric with proven validity
-- 💾 **Complete Data Export** - JSON format for analysis
+### What It Measures
 
-## ⚡ Quick Recommendation
+- **Heart Rate (HR)**: Beats per minute
+- **RMSSD (Root Mean Square of Successive Differences)**: Heart rate variability in milliseconds
+  - **Higher RMSSD** = More relaxed, parasympathetic dominance
+  - **Lower RMSSD** = More stressed, sympathetic activation
 
-**Using Arduino UNO + HW-827 Sensor?** Use the **PulseSensor Library version** for professional-grade signal conditioning (90-95% accuracy):
+### The Three Phases
 
-```bash
-# Step 1: Install PulseSensor Library
-# Sketch → Include Library → Manage Libraries
-# Search: "PulseSensor Amped" → Install
-
-# Step 2: Upload the CORRECT file
-arduino_uno_hw827_pulsesensor.ino  ✅ RECOMMENDED
-
-# NOT these:
-# ❌ arduino_uno_hw827_sensor.ino (old version, 75-80% accuracy)
-# ❌ arduino_uno_hrv_sensor.ino (MAX30102 version)
-# ❌ arduino_hrv_sensor.ino (ESP32 version)
-
-# See SETUP_HW827_WITH_PULSESENSOR.md for detailed instructions
-```
-
-For other hardware options (MAX30102), see Quick Start section below.
-
-## 🏗️ System Architecture
-
-```
-Participant (Study Room)          Experimenter (Adjacent Room)
-└─ participant.html               └─ experimenter.html
-   ├─ Phase 1: Baseline (2 min)       ├─ Real-time HRV graph
-   ├─ Phase 2: Math (2 min)           ├─ Hidden phase timers
-   ├─ Phase 3: Social Media (5 min)   ├─ Manual alert control
-   │  (NO TIMER shown)                ├─ HRV statistics per phase
-   └─ Phase 4: Questionnaire          └─ Data export
-
-        Heart Rate Sensor (on finger)
-        ↓
-   Arduino UNO (USB Serial)
-        ↓
-   Serial Bridge (Node.js) → Backend Server (Node.js)
-                                    ↓
-                    ┌───────────────┴────────────────┐
-                    ↓                                 ↓
-              Participant Browser            Experimenter Browser
-              (WebSocket)                     (WebSocket)
-```
-
-## 📋 Protocol
-
-### Phase 1: Baseline (2 minutes)
-- **What participant sees:** Timer counting down (2:00)
-- **What experimenter sees:** Hidden timer + live HRV data
-- **Task:** Sit quietly and relax with finger on sensor
-- **Auto-alert:** Vibration + sound when complete
-
-### Phase 2: Math Challenge (2 minutes)
-- **What participant sees:** Timer counting down (2:00)
-- **What experimenter sees:** Hidden timer + live HRV data
-- **Task:** Solve math problems as fast as possible
-- **Auto-alert:** Vibration + sound when complete
-
-### Phase 3: Social Media (5 minutes)
-- **What participant sees:** NO TIMER (instructions only)
-- **What experimenter sees:** Hidden 5:00 timer + live HRV data
-- **Task:** Use Instagram/WhatsApp on their phone naturally
-- **Auto-alert:** Vibration + sound when complete
-- **Key point:** Timer is hidden to avoid artificial time pressure
-
-### Phase 4: Questionnaire
-- **Question 1:** "What stood out to you while scrolling?"
-- **Question 2:** "Compared to math, social media felt: (less/same/more stressful)"
-
-## 🚀 Quick Start (Choose Your Hardware)
-
-### Option 1: Arduino UNO + HW-827 Pulse Sensor ⭐ RECOMMENDED
-
-**Best for:** Simplicity, easy setup, reliable results
-
-**Setup time:** 15 minutes
-
-```bash
-1. Install PulseSensor library (Arduino IDE)
-   Sketch → Include Library → Manage Libraries
-   Search: "PulseSensor Amped"
-   Install by: Joel Murphy, Yury Gitman
-
-2. Upload: arduino_uno_hw827_pulsesensor.ino
-   Tools → Board → Arduino UNO
-   Tools → Port → COM[X]
-   Click Upload
-
-3. Start servers:
-   Terminal 1: npm install && npm start
-   Terminal 2: node serial_bridge.js
-
-4. Open browsers:
-   Participant: http://localhost:3000
-   Experimenter: http://localhost:3000/experimenter.html
-```
-
-**Wiring:**
-```
-HW-827 (3 wires)    Arduino UNO
-─────────────────────────────
-Red (VCC)      →    5V
-Black (GND)    →    GND
-Yellow (OUT)   →    A0
-```
-
-**Documentation:** See `SETUP_HW827_WITH_PULSESENSOR.md`
+1. **Baseline (2 min)** - Participant relaxes and establishes baseline HRV
+2. **Math Challenge (2 min)** - Cognitive stress task to trigger stress response
+3. **Social Media (5 min)** - Participant uses social media; measures FOMO-related stress
 
 ---
 
-### Option 2: Arduino UNO + MAX30102 Optical Sensor
+## System Architecture
 
-**Best for:** Higher accuracy, professional optical measurement
+### Components
 
-**Setup time:** 20 minutes
-
-```bash
-1. Install MAX30105 library (Arduino IDE)
-   Sketch → Include Library → Manage Libraries
-   Search: "MAX30105"
-   Install by: SparkFun
-
-2. Upload: arduino_uno_hrv_sensor.ino
-   Tools → Board → Arduino UNO
-   Tools → Port → COM[X]
-
-3. Start servers:
-   Terminal 1: npm install && npm start
-   Terminal 2: node serial_bridge.js
-
-4. Open browsers (same as above)
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     FOMO STUDY SYSTEM                       │
+├─────────────────────────────────────────────────────────────┤
+│  ┌──────────────────┐          ┌──────────────────┐         │
+│  │    PARTICIPANT   │          │   EXPERIMENTER   │         │
+│  │  (participant    │◄────────►│   (experimenter  │         │
+│  │   .html)         │ WebSocket│    .html)        │         │
+│  └────────┬─────────┘          └────────┬─────────┘         │
+│           │                             │                   │
+│           │ HRV Data (POST)             │ Test Data         │
+│           │ Phase Events                │                   │
+│           │                             │                   │
+│           └─────────────┬───────────────┘                   │
+│                         │                                   │
+│                    ┌────▼────┐                             │
+│                    │ SERVER  │                             │
+│                    │ (Node.js)                             │
+│                    │ Port 3000                             │
+│                    └────┬────┘                             │
+│                         │                                   │
+│              ┌──────────┴──────────┐                       │
+│              │                     │                       │
+│         ┌────▼────┐          ┌─────▼──────┐              │
+│         │ Arduino │          │ Data Store │              │
+│         │ Sensor  │          │ (CSV)      │              │
+│         │ (HW-827)│          │            │              │
+│         └─────────┘          └────────────┘              │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
 ```
 
-**Wiring:**
-```
-MAX30102       Arduino UNO
-──────────────────────────
-VCC      →     5V
-GND      →     GND
-SDA      →     A4 (I2C)
-SCL      →     A5 (I2C)
-```
+### Key Files
 
-**Documentation:** See `SETUP_ARDUINO_UNO.md`
+| File | Purpose |
+|------|---------|
+| `participant.html` | Interface where participant completes study phases |
+| `experimenter.html` | Dashboard where experimenter monitors HRV data in real-time |
+| `data_analysis.html` | Tool to upload CSV and analyze stress patterns |
+| `server.js` | Node.js backend - manages sessions, WebSocket, API endpoints |
+| `arduino_uno_hw827_pulsesensor.ino` | Arduino sketch - reads pulse sensor and calculates RMSSD |
+| `sample_data.csv` | Test data for analysis without Arduino |
 
 ---
 
-### Option 3: ESP32 + MAX30102 with WiFi
+## How It Works: Data Flow
 
-**Best for:** Wireless setup, no serial bridge needed
-
-**Setup time:** 10 minutes
-
-```bash
-1. Install MAX30105 library (same as above)
-
-2. Configure WiFi in code:
-   const char* ssid = "YOUR_SSID";
-   const char* password = "YOUR_PASSWORD";
-
-3. Upload: arduino_hrv_sensor.ino
-   Tools → Board → ESP32 Dev Module
-   Tools → Port → COM[X]
-
-4. Start only 1 server:
-   npm install && npm start
-
-5. Open browsers (same as above)
+### Step 1: Participant Starts Study
+```
+Participant clicks "Start Study"
+  ↓
+Generates unique Session ID (USER_xxxxx)
+  ↓
+Displays Session ID for Experimenter to join
 ```
 
-**Wiring:**
+### Step 2: Experimenter Joins
 ```
-MAX30102        ESP32
-──────────────────────────
-VCC      →      3.3V
-GND      →      GND
-SDA      →      GPIO 21
-SCL      →      GPIO 22
+Experimenter pastes Session ID in dashboard
+  ↓
+WebSocket connection established
+  ↓
+Both client and server register in same session
+  ↓
+Dashboard shows "✓ Connected to participant"
 ```
 
-**Documentation:** See `SETUP_GUIDE.md`
+### Step 3: HRV Data Collection
+```
+Arduino reads pulse sensor every cycle
+  ↓
+Calculates RR intervals (milliseconds between beats)
+  ↓
+Calculates RMSSD from last 30 RR intervals
+  ↓
+Sends: DATA,phase,hr,rmssd,beat_count
+  ↓
+Server receives via REST API
+  ↓
+Broadcasts to both participant and experimenter via WebSocket
+  ↓
+Experimenter dashboard updates live HRV display
+  ↓
+Data stored in server memory and CSV export
+```
+
+### Step 4: Phase Progression
+```
+Each phase timer counts down (visible in experimenter dashboard)
+  ↓
+When timer expires → phase_completed event
+  ↓
+Automatically advances to next phase
+  ↓
+All metrics reset for new phase
+```
+
+### Step 5: Data Analysis
+```
+After study completes, experimenter exports CSV
+  ↓
+Participant opens data_analysis.html
+  ↓
+Uploads CSV file
+  ↓
+System calculates phase-by-phase statistics
+  ↓
+Generates stress analysis report with conclusions
+```
 
 ---
 
-### Backend Server Setup (All Options)
+## Setup & Installation
 
+### Prerequisites
+- Node.js (v14+)
+- Arduino UNO with HW-827 pulse sensor
+- Modern web browser (Chrome, Firefox, Edge)
+- USB serial connection for Arduino
+
+### Installation Steps
+
+1. **Install Node.js dependencies:**
 ```bash
-# Navigate to project directory
-cd D:\2026-1\IoT\code
-
-# Install Node.js dependencies
+cd D:\2026-1\IoT\code-Project\FOMO-Study\arduino_uno_hw827_pulsesensor
 npm install
-
-# Start the server
-npm start
-
-# Server will be available at http://localhost:3000
 ```
 
-Output:
+2. **Upload Arduino sketch:**
+   - Open `arduino_uno_hw827_pulsesensor.ino` in Arduino IDE
+   - Select Arduino UNO board
+   - Select correct COM port
+   - Click Upload
+   - Serial monitor should show: `DATA,baseline,0,0,0` (initial readings)
+
+3. **Start the server:**
+```bash
+node server.js
 ```
-╔═══════════════════════════════════════════╗
-║   FOMO Study - Backend Server              ║
-╚═══════════════════════════════════════════╝
+   - Should print: `✓ Server running on http://localhost:3000`
 
-Server running on http://localhost:3000
-```
+4. **Open in browser:**
+   - Participant: `http://localhost:3000/participant.html`
+   - Experimenter: `http://localhost:3000/experimenter.html`
+   - Data Analysis: `http://localhost:3000/data_analysis.html`
 
-### Run Study
+---
 
-**Participant Browser:**
-```
-http://localhost:3000
-→ Click "Start Study"
-→ Follow 4-phase protocol
-```
+## Usage
 
-**Experimenter Browser:**
-```
-http://localhost:3000/experimenter.html
-→ Monitor real-time HRV
-→ Hidden timers manage phases
-→ Export data when complete
-```
+### For Participant
 
-## 🔬 Signal Processing & Accuracy
+1. **Open `http://localhost:3000/participant.html`**
+2. **Copy the Session ID** shown on screen (e.g., `USER_1234567890`)
+3. **Send to Experimenter** (via email, text, verbal, etc.)
+4. **Wait for Experimenter to join** (page shows "Waiting for experimenter...")
+5. **Click "Start Study"** once experimenter is ready
+6. **Follow on-screen instructions** for each phase:
+   - **Baseline**: Relax quietly for 2 minutes
+   - **Math**: Solve arithmetic problems as quickly as possible for 2 minutes
+   - **Social Media**: Use Instagram/Twitter/TikTok for 5 minutes
+7. **Study completes** automatically with completion message
 
-### PulseSensor Library Features (HW-827 Version)
+### For Experimenter
 
-The system uses the **PulseSensor Amped library** for professional-grade signal conditioning:
+1. **Open `http://localhost:3000/experimenter.html`**
+2. **Paste Session ID** from participant in header
+3. **Click "Join Session"**
+4. **Monitor real-time data:**
+   - **Live HRV Data**: Current HR and RMSSD values
+   - **Phase Manager**: Which phase is active, time remaining
+   - **Statistics Table**: Aggregate data per phase
+   - **Chart**: Visual comparison of RMSSD across phases
+5. **To export data:**
+   - Click "📥 Export Data (CSV)" button
+   - CSV file downloads automatically
+6. **Share CSV with participant** for analysis
 
-```
-Raw HRV Signal
-    ↓
-[Low-Pass Filter @ 30Hz]  ← Removes electrical noise
-    ↓
-[Signal Normalization]     ← Adapts to skin tone/contact
-    ↓
-[Adaptive Thresholding]    ← Auto-adjusts detection threshold
-    ↓
-[Peak Detection]           ← Identifies actual heartbeats
-    ↓
-[RMSSD Calculation]        ← Stress metric
-    ↓
-Clean, Reliable HRV Data
-```
+### For Data Analysis
 
-### Accuracy Metrics
+1. **Open `http://localhost:3000/data_analysis.html`**
+2. **Click "Choose CSV File"**
+3. **Select exported CSV** from experimenter
+4. **View analysis report:**
+   - **Stress Level Analysis**: HIGH/MODERATE/LOW stress detected
+   - **Phase Statistics**: Compare HR and RMSSD across phases
+   - **Detailed Findings**: Specific observations about stress response
+   - **Charts**: Visual RMSSD and HR comparisons
+   - **Conclusion**: Stress response pattern (stress-sensitive, FOMO, stable, etc.)
 
-| Aspect | HW-827 + PulseSensor | MAX30102 (I2C) |
-|--------|---------------------|-----------------|
-| Beat Detection | 90-95% | 95%+ |
-| RMSSD Variance | ±2-3 ms | ±1-2 ms |
-| False Positives | 0-1 per session | <0.5 per session |
-| Noise Rejection | Excellent | Excellent |
-| Signal Filtering | Low-pass (30Hz) | Digital (I2C) |
+---
 
-### What Gets Recorded
+## Testing Without Arduino
 
-- **HRV Data per phase:** RMSSD (Root Mean Square of Successive Differences)
-- **Heart Rate:** Live BPM readings (30-beat rolling average)
-- **Signal Quality:** Min/max/average signal amplitude
-- **Timestamps:** Precise timing for each data point
-- **Phase Duration:** Actual time spent in each phase
-- **Participant Responses:** Math answers + questionnaire answers
-- **Experimenter Notes:** Any observations or anomalies
+You don't need the Arduino sensor to test the system. Use **test data buttons**:
 
-### Data Storage
+### Quick Test Procedure
 
-```
-data/
-└── USER_[timestamp]_[sessionid].json
-    ├── session info (ID, duration, created at)
-    ├── baseline measurements (array of HR, RMSSD per second)
-    ├── math task measurements
-    ├── social media measurements
-    ├── signal quality stats (min, max, average)
-    ├── math answers
-    ├── questionnaire responses
-    │   ├── question1: open text response
-    │   └── question2: stress comparison (less/same/more)
-    └── experimenter notes
+1. **Start server:**
+```bash
+node server.js
 ```
 
-### Example Data File
+2. **Open two browser windows:**
+   - Window 1: `http://localhost:3000/participant.html` (copy Session ID)
+   - Window 2: `http://localhost:3000/experimenter.html` (join session)
 
+3. **In Experimenter Dashboard, click test buttons:**
+   - 🧪 "Test Baseline Data" - Simulates relaxed participant (HR 68-78, RMSSD 40-60)
+   - 🧪 "Test Math Data" - Simulates stressed participant (HR 95-110, RMSSD 15-25)
+   - 🧪 "Test Social Data" - Simulates moderate stress (HR 88-100, RMSSD 25-40)
+
+4. **Watch dashboard update:**
+   - Live HRV values change
+   - Chart fills with data points
+   - Statistics table updates
+   - Phase timers count down
+
+5. **Export and analyze:**
+   - Click "📥 Export Data (CSV)"
+   - Upload to `data_analysis.html`
+   - View complete stress analysis
+
+---
+
+## Understanding the Data
+
+### Heart Rate Variability (HRV)
+
+HRV measures the variation in time between heartbeats. Higher HRV indicates:
+- Better parasympathetic tone (relaxed state)
+- Better emotional regulation
+- Lower stress levels
+
+Lower HRV indicates:
+- Sympathetic activation (fight-or-flight)
+- Acute stress response
+- Anxiety or cognitive load
+
+### RMSSD Interpretation
+
+| RMSSD Range | Interpretation |
+|---|---|
+| 40+ ms | Relaxed, good parasympathetic tone |
+| 25-40 ms | Moderate, balanced state |
+| 15-25 ms | Elevated stress, sympathetic activation |
+| <15 ms | High stress, minimal parasympathetic activity |
+
+### Stress Patterns
+
+- **Stress Response**: RMSSD drops significantly during math challenge (stress-sensitive person)
+- **FOMO Pattern**: RMSSD remains low during social media (anxiety about missing out)
+- **Stable Pattern**: RMSSD remains consistent across phases (good emotional regulation)
+- **Recovery Pattern**: RMSSD recovers during social media after math challenge (task-specific anxiety)
+
+---
+
+## Arduino Sensor Details
+
+### Hardware Setup
+
+```
+Arduino UNO           HW-827 Pulse Sensor
+─────────────────────────────────────
+5V        ────────────► Red (Power)
+GND       ────────────► Black (Ground)
+A0        ────────────► Purple (Signal)
+```
+
+### How the Sensor Works
+
+1. **Optical detection**: Infrared LED detects blood flow in fingertip
+2. **Beat detection**: Signal crosses threshold (550) when pulse occurs
+3. **RR interval calculation**: Time between consecutive beats
+4. **RMSSD calculation**: Root mean square of differences between consecutive RR intervals
+5. **Data transmission**: Sends formatted data to server every 1 second
+
+### Arduino Output Format
+
+```
+DATA,phase,avg_bpm,rmssd,beat_count
+```
+
+Example:
+```
+DATA,baseline,72,45,82
+DATA,math,98,18,112
+DATA,social_media,89,32,156
+```
+
+---
+
+## API Endpoints
+
+### Register Client (WebSocket)
 ```json
 {
-  "session": {
-    "id": "USER_1716759186234",
-    "createdAt": 1716759186234,
-    "duration": 691000
-  },
-  "data": {
-    "baseline": [
-      { "timestamp": 1716759200000, "hr": 68, "rmssd": 52.3 },
-      { "timestamp": 1716759210000, "hr": 67, "rmssd": 51.8 }
-    ],
-    "math": [
-      { "timestamp": 1716759220000, "hr": 85, "rmssd": 28.1 },
-      { "timestamp": 1716759230000, "hr": 88, "rmssd": 27.5 }
-    ],
-    "social_media": [
-      { "timestamp": 1716759300000, "hr": 82, "rmssd": 35.2 },
-      { "timestamp": 1716759310000, "hr": 80, "rmssd": 36.1 }
-    ]
-  },
-  "responses": {
-    "mathAnswers": { "problem1": 376, "problem2": 64 },
-    "questionnaire": {
-      "question1": "Saw vacation photos, felt left out due to missing party",
-      "question2": "more"
-    }
-  },
-  "notes": "Participant seemed relaxed. Signal quality excellent throughout."
+  "type": "register",
+  "sessionId": "USER_1234567890",
+  "clientType": "participant" | "experimenter"
 }
 ```
 
-## 🔧 API Endpoints
-
-### Server Routes
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/session/create` | Create new session |
-| GET | `/api/session/:id` | Get session info |
-| POST | `/api/hrv/:sessionId` | Record HRV data |
-| POST | `/api/phase/:sessionId/start/:phase` | Start phase |
-| POST | `/api/alert/:sessionId` | Send alert to participant |
-| POST | `/api/event/:sessionId` | Record participant event |
-| GET | `/api/session/:id/data` | Get session data |
-| POST | `/api/session/:id/export` | Export data to JSON file |
-| GET | `/api/health` | Health check |
-
-### WebSocket Events
-
-```javascript
-// Participant receives:
+### Send HRV Data
+```
+POST /api/hrv/:sessionId
 {
-  type: 'phase_started',
-  phase: 'baseline',
-  duration: 120,
-  timestamp: '2026-05-26T...'
-}
-
-{
-  type: 'alert',
-  action: 'vibrate_and_sound'
-}
-
-// Experimenter receives:
-{
-  type: 'hrv_update',
-  phase: 'baseline',
-  hr: 68,
-  rmssd: 52.5
+  "phase": "baseline" | "math" | "social_media",
+  "hr": 72,
+  "rmssd": 45.3
 }
 ```
 
-## 📈 HRV Interpretation
-
-**RMSSD (Root Mean Square of Successive Differences):**
-- **Measurement:** Variability between consecutive heartbeats (in milliseconds)
-- **Interpretation:**
-  - **High RMSSD (>50 ms):** Relaxed, low stress, good parasympathetic tone
-  - **Normal (30-50 ms):** Baseline state
-  - **Elevated (20-30 ms):** Moderate stress
-  - **Low (<20 ms):** High stress, fight-or-flight response
-
-**In FOMO Study Context:**
-- Baseline RMSSD = calm resting state (reference)
-- Math RMSSD = stress ceiling (controlled stressor)
-- Social Media RMSSD = compare to math to detect FOMO-induced stress
-
-## 🎯 Key Design Features
-
-### ✓ Minimized Bias
-- Participant doesn't see timers during social media phase
-- No "stress" language in questionnaires
-- Clean separation between study interface and monitoring
-
-### ✓ Real Physiological Measurement
-- HRV is primary measure, not subjective feeling
-- Finger-based optical sensor for accurate beat detection
-- Server-side timer ensures no participant cheating
-
-### ✓ Remote Monitoring
-- Experimenter in adjacent room (no visual reactivity)
-- Auto-alerts through device vibration/sound (not voice)
-- Real-time HRV streaming to experimenter dashboard
-
-### ✓ Data Integrity
-- Timestamped HRV readings every second
-- Server-side phase management
-- Automatic data export to JSON files
-
-## 🔐 File Structure
-
+### Start Phase
 ```
-D:\2026-1\IoT\code\
-├── participant.html                    # Participant-facing study interface
-├── experimenter.html                   # Experimenter monitoring dashboard
-├── server.js                           # Node.js backend server
-├── serial_bridge.js                    # Arduino USB serial bridge
-├── package.json                        # Node.js dependencies
-│
-├── Arduino Sketches (Choose ONE for your hardware):
-│   ├── arduino_uno_hw827_pulsesensor.ino    # ✅ RECOMMENDED: Arduino UNO + HW-827
-│   │                                         # (with PulseSensor library, 90-95% accuracy)
-│   ├── arduino_uno_hw827_sensor.ino         # ❌ Old version: Arduino UNO + HW-827
-│   │                                         # (basic threshold, 75-80% accuracy)
-│   ├── arduino_uno_hrv_sensor.ino           # Arduino UNO + MAX30102 (I2C)
-│   └── arduino_hrv_sensor.ino               # ESP32 + MAX30102 (WiFi)
-│
-├── Documentation:
-│   ├── README.md                       # This file
-│   ├── SETUP_HW827_WITH_PULSESENSOR.md # Detailed HW-827 setup with PulseSensor library
-│   ├── PULSESENSOR_UPGRADE.md          # Explains signal processing improvements
-│   ├── ARDUINO_VERSIONS.md             # Choosing correct Arduino sketch
-│   ├── SETUP_ARDUINO_UNO.md            # MAX30102 + Arduino UNO setup
-│   └── SETUP_GUIDE.md                  # ESP32 + MAX30102 setup
-│
-├── data/                               # Data storage directory
-│   └── USER_[id]_[time].json          # Session data files (auto-created)
-└── node_modules/                       # Installed packages (after npm install)
+POST /api/phase/:sessionId/start/:phase
 ```
 
-## 🐛 Troubleshooting
-
-### HW-827 + Arduino UNO (Recommended)
-
-**Issue: "No heartbeat detected" or inconsistent beats**
-- Check sensor connection: Red wire → 5V, Black → GND, Yellow → A0
-- Ensure PulseSensor library is installed (Sketch → Include Library → Manage Libraries → "PulseSensor Amped")
-- Using correct sketch: `arduino_uno_hw827_pulsesensor.ino` (NOT the old `arduino_uno_hw827_sensor.ino`)
-- Press finger firmly on sensor with good skin contact
-- Open Serial Monitor (9600 baud) and use DEBUG command to check signal quality
-
-**Issue: PulseSensor library not found**
+### Export Data
 ```
-Error: "PulseSensor.h" not found
-Solution:
-1. Sketch → Include Library → Manage Libraries
-2. Search: "PulseSensor Amped"
-3. Install by: Joel Murphy, Yury Gitman
-4. Close and reopen Arduino IDE
-5. Try uploading again
+GET /api/session/:sessionId/data
 ```
 
-**Issue: Weak signal (inconsistent detection)**
-- Signal Range (from DEBUG) is too small (<50): Press finger harder on sensor
-- Try different finger (index finger works best)
-- Ensure dry finger with good contact
-- Check Yellow wire connection is secure on A0
-
-**Issue: False heartbeat detection (erratic BPM)**
-- Keep hand still (reduce arm movement)
-- Adjust THRESHOLD in code (line 32): Try values 500-600
-- Re-upload code after changing threshold
-
-### Serial Bridge Issues
-
-**Issue: "Server won't start"**
-```bash
-# Clear cache and reinstall
-rm -rf node_modules package-lock.json
-npm install
-npm start
+### Health Check
 ```
-
-**Issue: "Serial port not found" or "Cannot find Arduino"**
-- Verify USB cable is connected to Arduino
-- Check Device Manager (Windows) for COM port
-- Verify serial_bridge.js is using correct port
-- Try disconnecting and reconnecting USB cable
-
-**Issue: "No data flowing to experimenter dashboard"**
-- Check WebSocket connection in browser console (F12 → Console)
-- Verify both servers running: `npm start` (port 3000) and `node serial_bridge.js` (port 3001)
-- Check Serial Monitor shows BEAT and DATA messages from Arduino
-- Verify participant and experimenter browsers can reach http://localhost:3000
-
-### MAX30102 + Arduino UNO / ESP32
-
-If using MAX30102 sensor instead of HW-827:
-- Follow SETUP_ARDUINO_UNO.md (for Arduino UNO version)
-- Use: `arduino_uno_hrv_sensor.ino`
-- Requires MAX30105 library (not PulseSensor)
-- Wiring: VCC, GND, SDA (A4), SCL (A5)
-
-## 📝 Example Study Flow
-
+GET /api/health
 ```
-1. Experimenter opens http://localhost:3000/experimenter.html
-2. Participant opens http://localhost:3000 on another computer
-3. Participant clicks "Start Study"
-4. Session created: USER_1716759186234
-5. Experimenter sees real-time HRV graph
-6. Participant: Baseline phase begins
-   - Timer: 2:00 (visible)
-   - Experimenter sees hidden timer + RMSSD graph
-7. [2 minutes pass]
-8. Auto-alert: Vibration + sound on participant device
-9. Participant: Math challenge phase begins
-   - Timer: 2:00 (visible)
-   - Solve problems while HRV increases
-10. [2 minutes pass]
-11. Auto-alert sent
-12. Participant: Social media phase begins
-    - NO TIMER shown to participant
-    - Experimenter sees hidden 5:00 timer
-    - Participant uses phone for Instagram/WhatsApp
-13. [5 minutes pass]
-14. Auto-alert sent
-15. Participant completes questionnaire
-16. Experimenter exports data
-17. Analysis: Compare HRV across phases
-```
-
-## 🔬 Research Insights
-
-### Expected Findings:
-- **Math task** causes stress: RMSSD drops to ~28 ms
-- **Social media** causes FOMO stress: RMSSD drops to ~35 ms (67% of math stress)
-- **Baseline** is calm: RMSSD ~50-52 ms
-- **Recovery** shows if stress persists or recovers quickly
-
-### Validation:
-- Compare HRV peaks with participant's self-reported FOMO feeling
-- "What stood out?" responses should mention FOMO triggers (vacations, missed events)
-
-## 📚 References
-
-- **RMSSD Calculation:** [Heart Rate Variability - pNN50 & RMSSD](https://www.kubios.com/blog/hrv-rmssd-pnn50/)
-- **MAX30102 Sensor:** [SparkFun MAX30102 Documentation](https://learn.sparkfun.com/tutorials/max30102-particle-sensor-hookup-guide)
-- **HRV & Stress:** [Heart Rate Variability as a Stress Biomarker](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5624990/)
-
-## 📄 License
-
-MIT
-
-## 👥 Team
-
-Created for FOMO + HRV Research Study at PUCP
 
 ---
 
-**Questions?** Check the troubleshooting section or review the code comments for detailed explanations.
+## Troubleshooting
+
+### Problem: "❌ No sensor data detected"
+**Solution:** 
+- Check USB cable connection
+- Ensure Arduino sketch is uploaded
+- Verify sensor is plugged into A0
+- Check serial monitor for `DATA` messages
+
+### Problem: "Cannot set properties of null"
+**Solution:**
+- Hard refresh browser (Ctrl+Shift+Delete)
+- Clear cache and reload page
+- Check browser console for errors
+
+### Problem: Experimenter dashboard shows "--" for all values
+**Solution:**
+- Verify server is running (`node server.js`)
+- Check WebSocket connection: Should see "✓ Connected to participant"
+- Click test data buttons to send simulated data
+- Verify both participant and experimenter joined same session ID
+
+### Problem: Chart not updating
+**Solution:**
+- Wait for data to arrive (at least 2-3 data points)
+- Check browser console for errors
+- Ensure Chart.js loaded (check Network tab)
+
+### Problem: CSV upload shows "Invalid format"
+**Solution:**
+- Verify CSV has 4 columns: `Phase,Timestamp,HR,RMSSD`
+- Ensure data rows exist (not just header)
+- Check that phase names are: `baseline`, `math`, `social_media`
+- Verify HR and RMSSD are numeric values
+
+---
+
+## CSV Data Format
+
+### Export Format
+```csv
+Phase,Timestamp,HR,RMSSD
+baseline,1622580123456,72,45.5
+baseline,1622580124456,71,46.2
+baseline,1622580125456,73,44.8
+math,1622580186456,98,18.3
+math,1622580187456,100,17.9
+social_media,1622580307456,89,32.1
+```
+
+### Fields
+- **Phase**: Study phase (baseline, math, social_media)
+- **Timestamp**: Unix timestamp in milliseconds
+- **HR**: Heart rate in beats per minute
+- **RMSSD**: Root mean square of successive differences in milliseconds
+
+---
+
+## Project Structure
+
+```
+arduino_uno_hw827_pulsesensor/
+├── participant.html              # Participant study interface
+├── experimenter.html             # Experimenter monitoring dashboard
+├── data_analysis.html            # Post-study data analysis tool
+├── server.js                     # Node.js backend server
+├── arduino_uno_hw827_pulsesensor.ino  # Arduino sketch
+├── sample_data.csv              # Test data for analysis
+└── package.json                 # Node dependencies
+```
+
+---
+
+## Key Features
+
+✅ **Real-time monitoring** - Experimenter sees live HRV data as participant responds to stimuli
+
+✅ **Automatic phase management** - Timers count down, phases transition automatically
+
+✅ **Stress pattern detection** - Identifies whether stress is cognitive (math), social (FOMO), or generalized
+
+✅ **Data export** - CSV file for external analysis (SPSS, R, Python, etc.)
+
+✅ **No Arduino required** - Full system testing with simulated data
+
+✅ **WebSocket communication** - Bi-directional real-time updates between all clients
+
+✅ **Statistics aggregation** - Per-phase averages and comparisons
+
+✅ **Professional visualization** - Interactive charts with Chart.js
+
+---
+
+## Research Applications
+
+This system can measure:
+- **FOMO (Fear of Missing Out)** - Social media anxiety patterns
+- **Cognitive stress response** - How different minds react to mental challenges
+- **Emotion regulation** - Individual differences in autonomic control
+- **Intervention effects** - Before/after HRV changes from mindfulness, therapy, etc.
+- **Work stress patterns** - Occupational stress response across task types
+
+---
+
+## Next Steps
+
+1. ✅ Set up hardware (Arduino + sensor)
+2. ✅ Run server (`node server.js`)
+3. ✅ Test with sample data (click test buttons)
+4. ✅ Run full study with participant
+5. ✅ Export and analyze CSV data
+6. ✅ Generate stress analysis reports
+
+---
+
+## Questions?
+
+For issues or questions:
+1. Check browser console (F12) for error messages
+2. Check server console for API errors
+3. Run test data buttons to verify data flow
+4. Review this README for setup instructions
+5. Verify all files are in the correct directory
+
+Good luck with your FOMO study! 🚀
