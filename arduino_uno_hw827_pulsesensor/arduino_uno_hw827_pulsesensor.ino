@@ -29,8 +29,14 @@ unsigned long beatCount = 0;
 // =====================================================
 
 int lastSignal = 0;
-boolean trendUp = false;
+float baselineSignal = 512.0;
+boolean trackingPeak = false;
 int peakSignal = 0;
+int troughSignal = 1023;
+
+const int MIN_PULSE_AMPLITUDE = 25;
+const unsigned long MIN_BEAT_INTERVAL = 300;
+const unsigned long MAX_BEAT_INTERVAL = 1500;
 
 // =====================================================
 // PHASE TRACKING
@@ -40,6 +46,9 @@ byte currentPhase = 0;  // 0=baseline, 1=math, 2=social_media
 
 unsigned long lastDataSend = 0;
 const unsigned long SEND_INTERVAL = 1000;
+unsigned long lastRawSend = 0;
+const unsigned long RAW_SEND_INTERVAL = 20;
+boolean rawStreamEnabled = false;
 
 // =====================================================
 // FUNCTIONS
@@ -110,6 +119,9 @@ void processSerialCommand() {
     currentRMSSD = 0;
     beatCount = 0;
     lastBeatTime = 0;
+    trackingPeak = false;
+    peakSignal = 0;
+    troughSignal = 1023;
 
     for (int i = 0; i < RR_BUFFER_SIZE; i++) {
       rrIntervals[i] = 0;
@@ -124,7 +136,30 @@ void processSerialCommand() {
     validRRCount = 0;
     averageBPM = 0;
     currentRMSSD = 0;
+    currentBPM = 0;
+    lastBeatTime = 0;
+    trackingPeak = false;
+    peakSignal = 0;
+    troughSignal = 1023;
     Serial.println(F("RESET_OK"));
+  }
+  else if (command == "RAW_ON") {
+    rawStreamEnabled = true;
+    Serial.println(F("RAW_STREAM_ON"));
+  }
+  else if (command == "RAW_OFF") {
+    rawStreamEnabled = false;
+    Serial.println(F("RAW_STREAM_OFF"));
+  }
+  else if (command == "QUERY") {
+    Serial.print(F("STATUS,"));
+    Serial.print(currentPhase);
+    Serial.print(F(","));
+    Serial.print(averageBPM, 1);
+    Serial.print(F(","));
+    Serial.print(currentRMSSD, 1);
+    Serial.print(F(","));
+    Serial.println(beatCount);
   }
 }
 
@@ -145,6 +180,7 @@ void setup() {
 
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
+  baselineSignal = analogRead(PULSE_SENSOR_PIN);
 
   Serial.println(F("Ready for heartbeat detection"));
   Serial.println();
@@ -163,60 +199,98 @@ void loop() {
   // Read sensor
   int currentSignal = analogRead(PULSE_SENSOR_PIN);
 
-  // Rising edge: signal goes up above threshold
-  if (currentSignal > 550 && currentSignal > lastSignal) {
-    trendUp = true;
+  // Slowly follow the user's current baseline instead of using a fixed threshold.
+  baselineSignal = (baselineSignal * 0.99) + (currentSignal * 0.01);
+
+  if (currentSignal < troughSignal) {
+    troughSignal = currentSignal;
+  }
+
+  // Start tracking a wave when the signal rises above its local baseline.
+  if (!trackingPeak && currentSignal > baselineSignal + 3 && currentSignal > lastSignal) {
+    trackingPeak = true;
+    peakSignal = currentSignal;
+  }
+
+  if (trackingPeak) {
     if (currentSignal > peakSignal) {
       peakSignal = currentSignal;
     }
-  }
 
-  // Falling edge: signal drops below threshold with good peak
-  if (currentSignal < 550 && trendUp && (peakSignal - 550) > 30) {
-    trendUp = false;
+    int pulseAmplitude = peakSignal - troughSignal;
+    boolean strongEnoughWave = pulseAmplitude >= MIN_PULSE_AMPLITUDE;
+    boolean fallingFromPeak = currentSignal < peakSignal - (pulseAmplitude / 3);
+    boolean returnedTowardBaseline = currentSignal <= baselineSignal;
 
-    unsigned long currentTime = millis();
+    // A beat is counted when a clear local peak rises and then falls back.
+    if (strongEnoughWave && fallingFromPeak && returnedTowardBaseline) {
+      trackingPeak = false;
 
-    // Calculate RR interval
-    if (lastBeatTime != 0) {
-      unsigned int rr = currentTime - lastBeatTime;
+      unsigned long currentTime = millis();
 
-      // Validate: 300-1500ms (40-200 BPM)
-      if (rr >= 300 && rr <= 1500) {
+      // Calculate RR interval
+      if (lastBeatTime != 0) {
+        unsigned int rr = currentTime - lastBeatTime;
 
-        // Store RR interval
-        rrIntervals[rrSpot] = rr;
-        rrSpot++;
+        // Validate: 300-1500ms (40-200 BPM)
+        if (rr >= MIN_BEAT_INTERVAL && rr <= MAX_BEAT_INTERVAL) {
 
-        if (validRRCount < RR_BUFFER_SIZE) {
-          validRRCount++;
+          // Store RR interval
+          rrIntervals[rrSpot] = rr;
+          rrSpot++;
+
+          if (validRRCount < RR_BUFFER_SIZE) {
+            validRRCount++;
+          }
+
+          rrSpot %= RR_BUFFER_SIZE;
+
+          // Calculate BPM
+          currentBPM = 60000.0 / rr;
+
+          beatCount++;
+
+          // LED blink
+          digitalWrite(LED_PIN, HIGH);
+          delay(25);
+          digitalWrite(LED_PIN, LOW);
+
+          // Debug output
+          Serial.print(F("BEAT,"));
+          Serial.print(currentBPM, 1);
+          Serial.print(F(","));
+          Serial.print(rr);
+          Serial.print(F(","));
+          Serial.print(peakSignal);
+          Serial.print(F(","));
+          Serial.println(pulseAmplitude);
         }
-
-        rrSpot %= RR_BUFFER_SIZE;
-
-        // Calculate BPM
-        currentBPM = 60000.0 / rr;
-
-        beatCount++;
-
-        // LED blink
-        digitalWrite(LED_PIN, HIGH);
-        delay(25);
-        digitalWrite(LED_PIN, LOW);
-
-        // Debug output
-        Serial.print(F("BEAT,"));
-        Serial.print(currentBPM, 1);
-        Serial.print(F(","));
-        Serial.println(rr);
       }
-    }
 
-    lastBeatTime = currentTime;
-    peakSignal = 0;
+      lastBeatTime = currentTime;
+      peakSignal = 0;
+      troughSignal = currentSignal;
+    }
   }
 
   lastSignal = currentSignal;
+
+  if (rawStreamEnabled && millis() - lastRawSend >= RAW_SEND_INTERVAL) {
+    lastRawSend = millis();
+
+    Serial.print(F("RAW,"));
+    Serial.print(millis());
+    Serial.print(F(","));
+    Serial.print(currentSignal);
+    Serial.print(F(","));
+    Serial.print(baselineSignal, 1);
+    Serial.print(F(","));
+    Serial.print(peakSignal);
+    Serial.print(F(","));
+    Serial.print(troughSignal);
+    Serial.print(F(","));
+    Serial.println(trackingPeak ? 1 : 0);
+  }
 
   // Send data every 1 second
   if (millis() - lastDataSend >= SEND_INTERVAL) {

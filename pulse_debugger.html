@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse Sensor Debugger</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7f8;
+      --panel: #ffffff;
+      --ink: #172126;
+      --muted: #69777f;
+      --line: #d7e0e4;
+      --accent: #0b7a75;
+      --accent-2: #c23b57;
+      --warn: #b66a00;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: white;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 14px;
+      width: min(1180px, calc(100vw - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 0;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 48px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      min-width: 170px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 74px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1.1;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .chartPanel,
+    .logPanel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      min-height: 0;
+    }
+
+    .chartPanel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .chartHeader,
+    .logHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chartHeader h2,
+    .logHeader h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .chartMeta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+    }
+
+    .logPanel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .log {
+      margin: 0;
+      padding: 12px;
+      overflow: auto;
+      color: #263238;
+      font-family: Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .beatFlash {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 2px rgba(194, 59, 87, 0.15);
+    }
+
+    @media (max-width: 900px) {
+      header,
+      .main {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .status {
+        text-align: left;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      canvas {
+        min-height: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>Pulse Sensor Debugger</h1>
+      <div class="controls">
+        <button class="primary" id="connectBtn">Connect</button>
+        <button id="rawBtn" disabled>Start Raw</button>
+        <button id="resetBtn" disabled>Reset</button>
+        <button id="clearBtn">Clear</button>
+        <div class="status" id="status">Not connected</div>
+      </div>
+    </header>
+
+    <section class="metrics">
+      <div class="metric" id="signalMetric"><span>Raw Signal</span><strong id="signalValue">--</strong></div>
+      <div class="metric"><span>Baseline</span><strong id="baselineValue">--</strong></div>
+      <div class="metric"><span>Amplitude</span><strong id="amplitudeValue">--</strong></div>
+      <div class="metric"><span>BPM</span><strong id="bpmValue">--</strong></div>
+      <div class="metric"><span>RR Interval</span><strong id="rrValue">--</strong></div>
+      <div class="metric"><span>Beat Count</span><strong id="beatValue">0</strong></div>
+    </section>
+
+    <main class="main">
+      <section class="chartPanel">
+        <div class="chartHeader">
+          <h2>Live Waveform</h2>
+          <div class="chartMeta" id="chartMeta">0 samples</div>
+        </div>
+        <canvas id="chart"></canvas>
+      </section>
+
+      <aside class="logPanel">
+        <div class="logHeader">
+          <h2>Serial Log</h2>
+          <button id="copyBtn">Copy</button>
+        </div>
+        <pre class="log" id="log"></pre>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const MAX_SAMPLES = 600;
+    const BAUD_RATE = 9600;
+
+    const state = {
+      port: null,
+      reader: null,
+      writer: null,
+      reading: false,
+      rawEnabled: false,
+      samples: [],
+      baselines: [],
+      beatCount: 0,
+      lastBeatAt: 0
+    };
+
+    const els = {
+      connectBtn: document.getElementById('connectBtn'),
+      rawBtn: document.getElementById('rawBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      status: document.getElementById('status'),
+      log: document.getElementById('log'),
+      chart: document.getElementById('chart'),
+      chartMeta: document.getElementById('chartMeta'),
+      signalValue: document.getElementById('signalValue'),
+      baselineValue: document.getElementById('baselineValue'),
+      amplitudeValue: document.getElementById('amplitudeValue'),
+      bpmValue: document.getElementById('bpmValue'),
+      rrValue: document.getElementById('rrValue'),
+      beatValue: document.getElementById('beatValue'),
+      signalMetric: document.getElementById('signalMetric')
+    };
+
+    const ctx = els.chart.getContext('2d');
+
+    function setStatus(text) {
+      els.status.textContent = text;
+    }
+
+    function log(line) {
+      const timestamp = new Date().toLocaleTimeString();
+      els.log.textContent += `[${timestamp}] ${line}\n`;
+      els.log.scrollTop = els.log.scrollHeight;
+    }
+
+    async function sendCommand(command) {
+      if (!state.writer) return;
+      const encoder = new TextEncoder();
+      await state.writer.write(encoder.encode(command + '\n'));
+      log('> ' + command);
+    }
+
+    async function connect() {
+      if (!('serial' in navigator)) {
+        setStatus('Web Serial unavailable');
+        log('Use Chrome or Edge over http://localhost or file://.');
+        return;
+      }
+
+      state.port = await navigator.serial.requestPort();
+      await state.port.open({ baudRate: BAUD_RATE });
+      state.writer = state.port.writable.getWriter();
+      state.reader = state.port.readable.getReader();
+      state.reading = true;
+
+      els.connectBtn.disabled = true;
+      els.rawBtn.disabled = false;
+      els.resetBtn.disabled = false;
+      setStatus('Connected');
+      log('Connected at ' + BAUD_RATE + ' baud');
+      readLoop();
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (state.reading) {
+          const { value, done } = await state.reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop();
+          lines.forEach(handleLine);
+        }
+      } catch (error) {
+        log('Read error: ' + error.message);
+      } finally {
+        setStatus('Disconnected');
+      }
+    }
+
+    function handleLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      if (trimmed.startsWith('RAW,')) {
+        handleRaw(trimmed);
+      } else if (trimmed.startsWith('BEAT,')) {
+        handleBeat(trimmed);
+        log(trimmed);
+      } else if (trimmed.startsWith('DATA,')) {
+        handleData(trimmed);
+        log(trimmed);
+      } else {
+        log(trimmed);
+      }
+    }
+
+    function handleRaw(line) {
+      const parts = line.substring(4).split(',');
+      const signal = Number(parts[1]);
+      const baseline = Number(parts[2]);
+      const peak = Number(parts[3]);
+      const trough = Number(parts[4]);
+
+      if (!Number.isFinite(signal) || !Number.isFinite(baseline)) return;
+
+      state.samples.push(signal);
+      state.baselines.push(baseline);
+
+      if (state.samples.length > MAX_SAMPLES) state.samples.shift();
+      if (state.baselines.length > MAX_SAMPLES) state.baselines.shift();
+
+      els.signalValue.textContent = signal.toFixed(0);
+      els.baselineValue.textContent = baseline.toFixed(1);
+      els.amplitudeValue.textContent = Number.isFinite(peak - trough) ? String(peak - trough) : '--';
+      els.chartMeta.textContent = `${state.samples.length} samples`;
+      draw();
+    }
+
+    function handleBeat(line) {
+      const parts = line.substring(5).split(',');
+      const bpm = Number(parts[0]);
+      const rr = Number(parts[1]);
+      const amplitude = Number(parts[3]);
+
+      if (Number.isFinite(bpm)) els.bpmValue.textContent = bpm.toFixed(1);
+      if (Number.isFinite(rr)) els.rrValue.textContent = `${rr} ms`;
+      if (Number.isFinite(amplitude)) els.amplitudeValue.textContent = String(amplitude);
+
+      state.beatCount += 1;
+      state.lastBeatAt = performance.now();
+      els.beatValue.textContent = String(state.beatCount);
+      els.signalMetric.classList.add('beatFlash');
+      setTimeout(() => els.signalMetric.classList.remove('beatFlash'), 160);
+    }
+
+    function handleData(line) {
+      const parts = line.substring(5).split(',');
+      const bpm = Number(parts[1]);
+      const rmssd = Number(parts[2]);
+      const beatCount = Number(parts[3]);
+
+      if (Number.isFinite(bpm) && bpm > 0) els.bpmValue.textContent = bpm.toFixed(1);
+      if (Number.isFinite(beatCount)) {
+        state.beatCount = beatCount;
+        els.beatValue.textContent = String(beatCount);
+      }
+      if (Number.isFinite(rmssd)) {
+        els.chartMeta.textContent = `${state.samples.length} samples · RMSSD ${rmssd.toFixed(1)}`;
+      }
+    }
+
+    function draw() {
+      const rect = els.chart.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.floor(rect.width * ratio));
+      const height = Math.max(1, Math.floor(rect.height * ratio));
+
+      if (els.chart.width !== width || els.chart.height !== height) {
+        els.chart.width = width;
+        els.chart.height = height;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      const values = state.samples.concat(state.baselines);
+      const min = Math.max(0, Math.min(...values, 250) - 20);
+      const max = Math.min(1023, Math.max(...values, 800) + 20);
+      const range = Math.max(1, max - min);
+
+      drawGrid(width, height);
+      drawSeries(state.baselines, min, range, width, height, '#9aa9af', 1.5 * ratio);
+      drawSeries(state.samples, min, range, width, height, '#0b7a75', 2 * ratio);
+    }
+
+    function drawGrid(width, height) {
+      ctx.strokeStyle = '#e7edef';
+      ctx.lineWidth = 1;
+
+      for (let i = 1; i < 6; i++) {
+        const y = (height / 6) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      for (let i = 1; i < 10; i++) {
+        const x = (width / 10) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+    }
+
+    function drawSeries(series, min, range, width, height, color, lineWidth) {
+      if (series.length < 2) return;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+
+      series.forEach((value, index) => {
+        const x = (index / (MAX_SAMPLES - 1)) * width;
+        const y = height - ((value - min) / range) * height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.stroke();
+    }
+
+    els.connectBtn.addEventListener('click', () => connect().catch(error => {
+      setStatus('Connection failed');
+      log('Connection error: ' + error.message);
+    }));
+
+    els.rawBtn.addEventListener('click', async () => {
+      state.rawEnabled = !state.rawEnabled;
+      await sendCommand(state.rawEnabled ? 'RAW_ON' : 'RAW_OFF');
+      els.rawBtn.textContent = state.rawEnabled ? 'Stop Raw' : 'Start Raw';
+    });
+
+    els.resetBtn.addEventListener('click', async () => {
+      state.beatCount = 0;
+      els.beatValue.textContent = '0';
+      await sendCommand('RESET');
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      state.samples = [];
+      state.baselines = [];
+      els.log.textContent = '';
+      draw();
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(els.log.textContent);
+    });
+
+    window.addEventListener('resize', draw);
+    draw();
+  </script>
+</body>
+</html>

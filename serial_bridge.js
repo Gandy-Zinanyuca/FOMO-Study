@@ -154,9 +154,13 @@ function handleArduinoData(data) {
     }
 
   } else if (data.startsWith('BEAT,')) {
-    // Format: BEAT,<bpm>
-    const bpm = parseInt(data.substring(5));
-    console.log(`  ♥ Heartbeat detected: ${bpm} bpm`);
+    // Format: BEAT,<bpm>,<rr>,<peak>,<amplitude>
+    const parts = data.substring(5).split(',');
+    const bpm = parseFloat(parts[0]);
+    const rr = parseInt(parts[1]);
+    const peak = parseInt(parts[2]);
+    const amplitude = parseInt(parts[3]);
+    console.log(`  ♥ Heartbeat detected: ${bpm.toFixed(1)} bpm, RR=${rr}ms, peak=${peak}, amplitude=${amplitude}`);
 
   } else if (data.startsWith('STATUS,')) {
     // Format: STATUS,<phase>,<hr>,<rmssd>,<stress>
