@@ -6,14 +6,14 @@
  * Access: http://localhost:3000
  */
 
-const express = require('express');
-const http = require('http');
-const WebSocket = require('ws');
-const cors = require('cors');
-const bodyParser = require('body-parser');
-const fs = require('fs');
-const path = require('path');
-const axios = require('axios');
+const express = require("express");
+const http = require("http");
+const WebSocket = require("ws");
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const fs = require("fs");
+const path = require("path");
+const axios = require("axios");
 
 // Initialize Express app
 const app = express();
@@ -30,10 +30,10 @@ app.use(express.static(__dirname));
 // Configuration
 const CONFIG = {
   PORT: 3000,
-  BASELINE_DURATION: 120,
-  MATH_DURATION: 120,
-  SOCIAL_MEDIA_DURATION: 300,
-  DATA_DIR: path.join(__dirname, 'data')
+  BASELINE_DURATION: 60, // 1 minute
+  MATH_DURATION: 60, // 1 minute
+  SOCIAL_MEDIA_DURATION: 300, // 5 minutes
+  DATA_DIR: path.join(__dirname, "data"),
 };
 
 // Ensure data directory exists
@@ -56,11 +56,11 @@ class Session {
     this.data = {
       baseline: [],
       math: [],
-      social_media: []
+      social_media: [],
     };
     this.mathAnswers = null;
     this.questionnaire = null;
-    this.notes = '';
+    this.notes = "";
   }
 
   startPhase(phase, duration) {
@@ -82,33 +82,36 @@ class Session {
 
     // Broadcast to connected clients
     broadcastToSession(this.id, {
-      type: 'phase_started',
+      type: "phase_started",
       phase: phase,
       duration: duration,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
   completePhase(phase) {
     const duration = Date.now() - this.phaseStartTime;
-    console.log(`[${this.id}] Phase completed: ${phase} (${(duration / 1000).toFixed(1)}s)`);
+    console.log(
+      `[${this.id}] Phase completed: ${phase} (${(duration / 1000).toFixed(1)}s)`,
+    );
 
     // Broadcast completion
     broadcastToSession(this.id, {
-      type: 'phase_completed',
+      type: "phase_completed",
       phase: phase,
       duration: duration,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     // Determine next phase
-    const phaseOrder = ['baseline', 'math', 'social_media'];
+    const phaseOrder = ["baseline", "math", "social_media"];
     const currentIndex = phaseOrder.indexOf(phase);
     if (currentIndex < phaseOrder.length - 1) {
       const nextPhase = phaseOrder[currentIndex + 1];
       console.log(`[${this.id}] Next phase available: ${nextPhase}`);
     }
 
+    // Clear current phase - client-side time window filtering will reject late data
     this.currentPhase = null;
   }
 
@@ -116,26 +119,36 @@ class Session {
     if (this.data[phase]) {
       this.data[phase].push({
         timestamp: Date.now(),
-        ...hrv
+        ...hrv,
       });
     }
   }
 
   saveToFile() {
-    const filename = path.join(CONFIG.DATA_DIR, `${this.id}_${Date.now()}.json`);
-    fs.writeFileSync(filename, JSON.stringify({
-      session: {
-        id: this.id,
-        createdAt: this.createdAt,
-        duration: Date.now() - this.createdAt
-      },
-      data: this.data,
-      responses: {
-        mathAnswers: this.mathAnswers,
-        questionnaire: this.questionnaire
-      },
-      notes: this.notes
-    }, null, 2));
+    const filename = path.join(
+      CONFIG.DATA_DIR,
+      `${this.id}_${Date.now()}.json`,
+    );
+    fs.writeFileSync(
+      filename,
+      JSON.stringify(
+        {
+          session: {
+            id: this.id,
+            createdAt: this.createdAt,
+            duration: Date.now() - this.createdAt,
+          },
+          data: this.data,
+          responses: {
+            mathAnswers: this.mathAnswers,
+            questionnaire: this.questionnaire,
+          },
+          notes: this.notes,
+        },
+        null,
+        2,
+      ),
+    );
 
     console.log(`[${this.id}] Data saved to ${filename}`);
     return filename;
@@ -145,13 +158,14 @@ class Session {
 // HTTP Routes
 
 // Serve static files
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'participant.html'));
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "participant.html"));
 });
 
 // Create new session
-app.post('/api/session/create', async (req, res) => {
-  const sessionId = `USER_${Date.now()}`;
+app.post("/api/session/create", async (req, res) => {
+  // Use sessionId from client if provided, otherwise generate one
+  const sessionId = req.body.sessionId || `USER_${Date.now()}`;
   const session = new Session(sessionId);
   sessions.set(sessionId, session);
 
@@ -159,33 +173,35 @@ app.post('/api/session/create', async (req, res) => {
 
   // Notify serial bridge of new session
   try {
-    await axios.post('http://localhost:3001/api/session/notify', {
-      sessionId: sessionId
+    await axios.post("http://localhost:3001/api/session/notify", {
+      sessionId: sessionId,
     });
     console.log(`[${sessionId}] Serial bridge notified`);
   } catch (error) {
-    console.warn(`[${sessionId}] Could not notify serial bridge: ${error.message}`);
+    console.warn(
+      `[${sessionId}] Could not notify serial bridge: ${error.message}`,
+    );
   }
 
   res.json({
     success: true,
     sessionId: sessionId,
-    config: CONFIG
+    config: CONFIG,
   });
 });
 
 // Get session info
-app.get('/api/session/:id', (req, res) => {
+app.get("/api/session/:id", (req, res) => {
   const session = sessions.get(req.params.id);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   res.json({
     sessionId: session.id,
     currentPhase: session.currentPhase,
     createdAt: session.createdAt,
-    phaseData: session.data
+    phaseData: session.data,
   });
 });
 
@@ -196,65 +212,68 @@ function validateHRVData(hr, rmssd) {
    * Returns: { valid: boolean, reason: string }
    */
   if (!hr || hr === 0) {
-    return { valid: false, reason: 'No heart rate detected' };
+    return { valid: false, reason: "No heart rate detected" };
   }
   if (hr < 40 || hr > 200) {
-    return { valid: false, reason: 'Heart rate out of biological range: ' + hr };
+    return {
+      valid: false,
+      reason: "Heart rate out of biological range: " + hr,
+    };
   }
   if (!rmssd || rmssd === 0) {
-    return { valid: false, reason: 'No beat variability detected (RMSSD=0)' };
+    return { valid: false, reason: "No beat variability detected (RMSSD=0)" };
   }
   if (rmssd < 3) {
-    return { valid: false, reason: 'Very weak signal (RMSSD=' + rmssd + ')' };
+    return { valid: false, reason: "Very weak signal (RMSSD=" + rmssd + ")" };
   }
-  return { valid: true, reason: 'Valid measurement' };
+  return { valid: true, reason: "Valid measurement" };
 }
 
 // Record HRV data
-app.post('/api/hrv/:sessionId', (req, res) => {
+app.post("/api/hrv/:sessionId", (req, res) => {
   const session = sessions.get(req.params.sessionId);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
-  const { phase, hr, rmssd } = req.body;
+  const { hr, rmssd } = req.body;
+  const phase = session.currentPhase;  // Use server's current phase
 
   // Validate data quality
   const validation = validateHRVData(hr, rmssd);
 
-  if (phase && session.data[phase]) {
-    // Only record valid data
-    if (validation.valid) {
-      session.addHRVData(phase, { hr, rmssd });
-      console.log(`[${req.params.sessionId}] Valid HRV data recorded: HR=${hr}, RMSSD=${rmssd}`);
-    } else {
-      console.warn(`[${req.params.sessionId}] Invalid HRV data rejected: ${validation.reason}`);
-    }
-
-    // Always broadcast to experimenter (so they see the issue)
-    broadcastToSession(req.params.sessionId, {
-      type: 'hrv_update',
-      phase: phase,
-      hr: hr,
-      rmssd: rmssd,
-      valid: validation.valid,
-      validationReason: validation.reason,
-      timestamp: new Date().toISOString()
-    });
+  // Record data if phase is active and valid
+  if (phase && session.data[phase] && validation.valid) {
+    session.addHRVData(phase, { hr, rmssd });
+    console.log(
+      `[${req.params.sessionId}] Valid HRV recorded: HR=${hr}, RMSSD=${rmssd} for phase '${phase}'`,
+    );
   }
+
+  // Always broadcast data to experimenter (client will filter by time window)
+  broadcastToSession(req.params.sessionId, {
+    type: "hrv_update",
+    phase: phase,  // Broadcast server's current phase (may be null)
+    hr: hr,
+    rmssd: rmssd,
+    valid: validation.valid,
+    validationReason: validation.reason,
+    timestamp: new Date().toISOString(),
+  });
 
   res.json({
     success: true,
     dataValid: validation.valid,
-    validationReason: validation.reason
+    validationReason: validation.reason,
+    phase: phase,
   });
 });
 
 // Start phase
-app.post('/api/phase/:sessionId/start/:phase', (req, res) => {
+app.post("/api/phase/:sessionId/start/:phase", (req, res) => {
   const session = sessions.get(req.params.sessionId);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   const phase = req.params.phase;
@@ -266,21 +285,21 @@ app.post('/api/phase/:sessionId/start/:phase', (req, res) => {
     success: true,
     phase: phase,
     duration: duration,
-    startTime: Date.now()
+    startTime: Date.now(),
   });
 });
 
 // Send alert to participant
-app.post('/api/alert/:sessionId', (req, res) => {
+app.post("/api/alert/:sessionId", (req, res) => {
   const session = sessions.get(req.params.sessionId);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   broadcastToSession(req.params.sessionId, {
-    type: 'alert',
-    action: 'vibrate_and_sound',
-    timestamp: new Date().toISOString()
+    type: "alert",
+    action: "vibrate_and_sound",
+    timestamp: new Date().toISOString(),
   });
 
   console.log(`[${req.params.sessionId}] Alert sent`);
@@ -289,10 +308,10 @@ app.post('/api/alert/:sessionId', (req, res) => {
 });
 
 // Record event
-app.post('/api/event/:sessionId', (req, res) => {
+app.post("/api/event/:sessionId", (req, res) => {
   const session = sessions.get(req.params.sessionId);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   const { action, data } = req.body;
@@ -301,43 +320,33 @@ app.post('/api/event/:sessionId', (req, res) => {
 
   // Handle different event types
   switch (action) {
-    case 'phase_start':
-      // Notify serial bridge about phase change
-      try {
-        axios.post('http://localhost:3001/api/phase/' + req.params.sessionId + '/start/' + data.phase, {})
-          .then(() => console.log(`[${req.params.sessionId}] Serial bridge notified of phase change: ${data.phase}`))
-          .catch(err => console.warn(`Could not notify serial bridge: ${err.message}`));
-      } catch (error) {
-        console.warn(`Error notifying serial bridge: ${error.message}`);
-      }
-      break;
-    case 'math_answers':
+    case "math_answers":
       session.mathAnswers = data;
       break;
-    case 'questionnaire_submit':
+    case "questionnaire_submit":
       session.questionnaire = data;
       break;
-    case 'notes_save':
+    case "notes_save":
       session.notes = data;
       break;
   }
 
   // Broadcast to experimenter
   broadcastToSession(req.params.sessionId, {
-    type: 'event',
+    type: "event",
     action: action,
     data: data,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 
   res.json({ success: true });
 });
 
 // Get session data
-app.get('/api/session/:id/data', (req, res) => {
+app.get("/api/session/:id/data", (req, res) => {
   const session = sessions.get(req.params.id);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   res.json({
@@ -345,16 +354,16 @@ app.get('/api/session/:id/data', (req, res) => {
     phaseData: session.data,
     responses: {
       mathAnswers: session.mathAnswers,
-      questionnaire: session.questionnaire
-    }
+      questionnaire: session.questionnaire,
+    },
   });
 });
 
 // Export session data
-app.post('/api/session/:id/export', (req, res) => {
+app.post("/api/session/:id/export", (req, res) => {
   const session = sessions.get(req.params.id);
   if (!session) {
-    return res.status(404).json({ error: 'Session not found' });
+    return res.status(404).json({ error: "Session not found" });
   }
 
   const filename = session.saveToFile();
@@ -362,19 +371,19 @@ app.post('/api/session/:id/export', (req, res) => {
   res.json({
     success: true,
     filename: path.basename(filename),
-    message: `Data exported successfully`
+    message: `Data exported successfully`,
   });
 });
 
 // WebSocket handling
-wss.on('connection', (ws) => {
-  console.log('WebSocket client connected');
+wss.on("connection", (ws) => {
+  console.log("WebSocket client connected");
 
-  ws.on('message', (message) => {
+  ws.on("message", (message) => {
     try {
       const msg = JSON.parse(message);
 
-      if (msg.type === 'register') {
+      if (msg.type === "register") {
         const sessionId = msg.sessionId;
         const clientType = msg.clientType; // 'participant' or 'experimenter'
 
@@ -386,23 +395,25 @@ wss.on('connection', (ws) => {
 
         console.log(`[${sessionId}] ${clientType} connected`);
 
-        ws.send(JSON.stringify({
-          type: 'registered',
-          success: true,
-          clientType: clientType
-        }));
+        ws.send(
+          JSON.stringify({
+            type: "registered",
+            success: true,
+            clientType: clientType,
+          }),
+        );
       }
     } catch (error) {
-      console.error('WebSocket message error:', error);
+      console.error("WebSocket message error:", error);
     }
   });
 
-  ws.on('close', () => {
-    console.log('WebSocket client disconnected');
+  ws.on("close", () => {
+    console.log("WebSocket client disconnected");
   });
 
-  ws.on('error', (error) => {
-    console.error('WebSocket error:', error);
+  ws.on("error", (error) => {
+    console.error("WebSocket error:", error);
   });
 });
 
@@ -417,7 +428,7 @@ function broadcastToSession(sessionId, message) {
     try {
       clients.participant.send(msgStr);
     } catch (error) {
-      console.error('Error sending to participant:', error);
+      console.error("Error sending to participant:", error);
     }
   }
 
@@ -425,31 +436,31 @@ function broadcastToSession(sessionId, message) {
     try {
       clients.experimenter.send(msgStr);
     } catch (error) {
-      console.error('Error sending to experimenter:', error);
+      console.error("Error sending to experimenter:", error);
     }
   }
 }
 
 // Health check
-app.get('/api/health', (req, res) => {
+app.get("/api/health", (req, res) => {
   res.json({
-    status: 'ok',
+    status: "ok",
     timestamp: new Date().toISOString(),
-    activeSessions: sessions.size
+    activeSessions: sessions.size,
   });
 });
 
 // Error handling
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
+  console.error("Error:", err);
   res.status(500).json({
-    error: 'Internal server error',
-    message: err.message
+    error: "Internal server error",
+    message: err.message,
   });
 });
 
 // Start server - Listen on all network interfaces (0.0.0.0) so remote devices can connect
-server.listen(CONFIG.PORT, '0.0.0.0', () => {
+server.listen(CONFIG.PORT, "0.0.0.0", () => {
   console.log(`
 ╔═══════════════════════════════════════════╗
 ║   FOMO Study - Backend Server              ║
@@ -479,11 +490,21 @@ Press Ctrl+C to stop
   `);
 });
 
-// Graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\nShutting down gracefully...');
+// Graceful shutdown (use 'once' to prevent listener stacking)
+let isShuttingDown = false;
+process.once("SIGINT", () => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
+  console.log("\n👋 Shutting down gracefully...");
   server.close(() => {
-    console.log('Server closed');
+    console.log("✓ Server closed");
     process.exit(0);
   });
+
+  // Force exit after 5 seconds if graceful shutdown takes too long
+  setTimeout(() => {
+    console.error("⚠️ Forced shutdown timeout");
+    process.exit(1);
+  }, 5000);
 });

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOMO Study - HRV Data Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .upload-section {
+            background: #f9f9f9;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .upload-section p {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .file-name {
+            margin-top: 15px;
+            color: #667eea;
+            font-weight: bold;
+            display: none;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #667eea;
+            font-family: 'Courier New', monospace;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .info-section {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .info-section p, .info-section ul {
+            color: #333;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .info-section ul {
+            margin-left: 20px;
+        }
+
+        .info-section li {
+            margin-bottom: 10px;
+        }
+
+        .comparison-box {
+            background: #f5f5f5;
+            padding: 12px 15px;
+            border-left: 4px solid #667eea;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .grid-full {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 HRV Data Analysis</h1>
+
+        <div class="upload-section">
+            <h2>Upload Session Data</h2>
+            <p>Export data from your FOMO study session and upload the CSV file to view the measurements</p>
+            <label for="fileInput" class="file-input-label">Choose CSV File</label>
+            <input type="file" id="fileInput" accept=".csv">
+            <div class="file-name" id="fileName"></div>
+        </div>
+
+        <div class="error" id="errorMessage"></div>
+
+        <div id="analysisContainer" class="hidden">
+            <!-- Data Summary -->
+            <div class="analysis-grid">
+                <div class="card">
+                    <h3>📍 Baseline (Relaxation)</h3>
+                    <div class="metric">
+                        <span>Data Points:</span>
+                        <span class="metric-value" id="baseline-count">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg HR (BPM):</span>
+                        <span class="metric-value" id="baseline-hr">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg RMSSD (ms):</span>
+                        <span class="metric-value" id="baseline-rmssd">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Status:</span>
+                        <span class="metric-value" id="baseline-status">-</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🧮 Math Challenge</h3>
+                    <div class="metric">
+                        <span>Data Points:</span>
+                        <span class="metric-value" id="math-count">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg HR (BPM):</span>
+                        <span class="metric-value" id="math-hr">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg RMSSD (ms):</span>
+                        <span class="metric-value" id="math-rmssd">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Status:</span>
+                        <span class="metric-value" id="math-status">-</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📱 Social Media</h3>
+                    <div class="metric">
+                        <span>Data Points:</span>
+                        <span class="metric-value" id="social-count">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg HR (BPM):</span>
+                        <span class="metric-value" id="social-hr">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Avg RMSSD (ms):</span>
+                        <span class="metric-value" id="social-rmssd">0</span>
+                    </div>
+                    <div class="metric">
+                        <span>Status:</span>
+                        <span class="metric-value" id="social-status">-</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>⚡ Phase Comparisons</h3>
+                    <div class="metric">
+                        <span>Math vs Baseline:</span>
+                        <span class="metric-value" id="math-change">-</span>
+                    </div>
+                    <div class="metric">
+                        <span>Social vs Baseline:</span>
+                        <span class="metric-value" id="social-change">-</span>
+                    </div>
+                    <div class="metric">
+                        <span>Social vs Math:</span>
+                        <span class="metric-value" id="social-math-change">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="chart-container">
+                <canvas id="rmssdChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="hrChart"></canvas>
+            </div>
+
+            <!-- How to Read the Results -->
+            <div class="info-section">
+                <h3>📖 How to Read These Results</h3>
+
+                <p style="margin-bottom: 15px;"><strong>RMSSD (Root Mean Square of Successive Differences):</strong> Measures the variability between successive heartbeats in milliseconds.</p>
+
+                <p style="margin-bottom: 15px;"><strong>Heart Rate (HR):</strong> Average beats per minute during each phase.</p>
+
+                <h4 style="color: #667eea; margin: 20px 0 15px 0; font-size: 14px;">What to Look At:</h4>
+                <ul>
+                    <li><strong>Numerical values in the cards above:</strong> Show the raw measurements for each phase</li>
+                    <li><strong>Percentage changes:</strong> Show how much RMSSD or HR changed between phases (positive % = increase, negative % = decrease)</li>
+                    <li><strong>Bar charts:</strong> Display side-by-side comparison of all three phases</li>
+                    <li><strong>Data point counts:</strong> Indicate how many valid measurements were recorded in each phase</li>
+                </ul>
+
+                <h4 style="color: #667eea; margin: 20px 0 15px 0; font-size: 14px;">Comparing Phases:</h4>
+                <div class="comparison-box">
+                    <strong>Baseline:</strong> Serves as the reference point - what the person's measurements were during relaxation
+                </div>
+                <div class="comparison-box">
+                    <strong>Math Challenge:</strong> Compare against baseline to see how measurements changed during cognitive task
+                </div>
+                <div class="comparison-box">
+                    <strong>Social Media:</strong> Compare against baseline to see how measurements changed during social media use
+                </div>
+
+                <h4 style="color: #667eea; margin: 20px 0 15px 0; font-size: 14px;">Interpreting Changes:</h4>
+                <ul>
+                    <li><strong>Large change (±20% or more):</strong> Substantial difference in measurements between phases</li>
+                    <li><strong>Moderate change (±10-20%):</strong> Clear but moderate difference in measurements</li>
+                    <li><strong>Small change (less than ±10%):</strong> Minimal difference in measurements between phases</li>
+                </ul>
+
+                <h4 style="color: #667eea; margin: 20px 0 15px 0; font-size: 14px;">Use This Data To:</h4>
+                <ul>
+                    <li>Examine the numerical values across all three phases</li>
+                    <li>Identify which phases had higher or lower RMSSD values</li>
+                    <li>Note patterns in heart rate across different activities</li>
+                    <li>Compare your measurements with the specific data from each participant</li>
+                </ul>
+            </div>
+
+            <!-- Download Results Button -->
+            <div style="text-align: center; margin-top: 30px;">
+                <button onclick="downloadResults()">📥 Download Results</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let analysisData = null;
+        let rmssdChart = null;
+        let hrChart = null;
+
+        // File input handling
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = '✓ Selected: ' + file.name;
+                document.getElementById('fileName').style.display = 'block';
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const csvContent = event.target.result;
+                        analysisData = parseCSV(csvContent);
+
+                        if (!analysisData || !analysisData.data) {
+                            throw new Error('Failed to parse CSV');
+                        }
+
+                        const totalPoints = Object.values(analysisData.data).reduce((sum, phase) => sum + phase.length, 0);
+
+                        if (totalPoints === 0) {
+                            showError('CSV file is empty. Make sure you exported data from the experimenter dashboard.');
+                            return;
+                        }
+
+                        analyzeData();
+                    } catch (error) {
+                        showError('Error reading file: ' + error.message);
+                    }
+                };
+
+                reader.readAsText(file);
+            }
+        });
+
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const dataLines = lines.slice(1).filter(line => line.trim().length > 0);
+
+            const data = {
+                baseline: [],
+                math: [],
+                social_media: []
+            };
+
+            dataLines.forEach((line) => {
+                const parts = line.split(',');
+                if (parts.length >= 4) {
+                    const phase = parts[0].trim();
+                    const timestamp = parts[1].trim();
+                    const hr = parts[2].trim();
+                    const rmssd = parts[3].trim();
+
+                    if (phase && data.hasOwnProperty(phase)) {
+                        const hrNum = parseFloat(hr);
+                        const rmssdNum = parseFloat(rmssd);
+
+                        if (!isNaN(hrNum) && !isNaN(rmssdNum)) {
+                            data[phase].push({
+                                timestamp: parseInt(timestamp) || Date.now(),
+                                hr: hrNum,
+                                rmssd: rmssdNum
+                            });
+                        }
+                    }
+                }
+            });
+
+            return { data: data };
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = '❌ ' + message;
+            errorEl.classList.add('show');
+        }
+
+        function clearError() {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.classList.remove('show');
+        }
+
+        function analyzeData() {
+            clearError();
+
+            if (!analysisData || !analysisData.data) {
+                showError('Invalid data format');
+                return;
+            }
+
+            const data = analysisData.data;
+
+            const analysis = {
+                baseline: calculatePhaseStats(data.baseline),
+                math: calculatePhaseStats(data.math),
+                social_media: calculatePhaseStats(data.social_media)
+            };
+
+            displayAnalysis(analysis);
+            createCharts(analysis);
+
+            const container = document.getElementById('analysisContainer');
+            container.classList.remove('hidden');
+        }
+
+        function calculatePhaseStats(phaseData) {
+            if (!phaseData || phaseData.length === 0) {
+                return {
+                    count: 0,
+                    avgHR: 0,
+                    avgRMSSD: 0,
+                    valid: false
+                };
+            }
+
+            const validData = phaseData.filter(d => d.hr > 0 && d.rmssd > 0);
+
+            if (validData.length === 0) {
+                return {
+                    count: phaseData.length,
+                    avgHR: 0,
+                    avgRMSSD: 0,
+                    valid: false
+                };
+            }
+
+            const hrValues = validData.map(d => d.hr);
+            const rmssdValues = validData.map(d => d.rmssd);
+
+            return {
+                count: validData.length,
+                avgHR: Math.round(hrValues.reduce((a, b) => a + b) / hrValues.length),
+                avgRMSSD: Math.round(rmssdValues.reduce((a, b) => a + b) / rmssdValues.length * 10) / 10,
+                valid: validData.length > 0
+            };
+        }
+
+        function displayAnalysis(analysis) {
+            // Baseline
+            document.getElementById('baseline-count').textContent = analysis.baseline.count;
+            document.getElementById('baseline-hr').textContent = analysis.baseline.avgHR;
+            document.getElementById('baseline-rmssd').textContent = analysis.baseline.avgRMSSD;
+            document.getElementById('baseline-status').textContent = analysis.baseline.valid ? '✓ Valid' : '✗ No Data';
+
+            // Math
+            document.getElementById('math-count').textContent = analysis.math.count;
+            document.getElementById('math-hr').textContent = analysis.math.avgHR;
+            document.getElementById('math-rmssd').textContent = analysis.math.avgRMSSD;
+            document.getElementById('math-status').textContent = analysis.math.valid ? '✓ Valid' : '✗ No Data';
+
+            // Social Media
+            document.getElementById('social-count').textContent = analysis.social_media.count;
+            document.getElementById('social-hr').textContent = analysis.social_media.avgHR;
+            document.getElementById('social-rmssd').textContent = analysis.social_media.avgRMSSD;
+            document.getElementById('social-status').textContent = analysis.social_media.valid ? '✓ Valid' : '✗ No Data';
+
+            // Calculate changes
+            if (analysis.baseline.valid) {
+                const mathChange = ((analysis.math.avgRMSSD - analysis.baseline.avgRMSSD) / analysis.baseline.avgRMSSD * 100).toFixed(1);
+                const socialChange = ((analysis.social_media.avgRMSSD - analysis.baseline.avgRMSSD) / analysis.baseline.avgRMSSD * 100).toFixed(1);
+                const socialMathChange = analysis.math.avgRMSSD > 0 ? ((analysis.social_media.avgRMSSD - analysis.math.avgRMSSD) / analysis.math.avgRMSSD * 100).toFixed(1) : '-';
+
+                document.getElementById('math-change').textContent = mathChange + '%';
+                document.getElementById('social-change').textContent = socialChange + '%';
+                document.getElementById('social-math-change').textContent = socialMathChange + '%';
+            }
+
+            // Store for download
+            window.analysisResults = {
+                baselineHR: analysis.baseline.avgHR,
+                baselineRMSSD: analysis.baseline.avgRMSSD,
+                mathHR: analysis.math.avgHR,
+                mathRMSSD: analysis.math.avgRMSSD,
+                socialMediaHR: analysis.social_media.avgHR,
+                socialMediaRMSSD: analysis.social_media.avgRMSSD
+            };
+        }
+
+        function downloadResults() {
+            if (!window.analysisResults) {
+                alert('Please upload and analyze data first');
+                return;
+            }
+
+            let csv = 'HRV Analysis Results\n\n';
+            csv += 'Phase,Average HR (BPM),Average RMSSD (ms)\n';
+            csv += `Baseline,${window.analysisResults.baselineHR},${window.analysisResults.baselineRMSSD}\n`;
+            csv += `Math Challenge,${window.analysisResults.mathHR},${window.analysisResults.mathRMSSD}\n`;
+            csv += `Social Media,${window.analysisResults.socialMediaHR},${window.analysisResults.socialMediaRMSSD}\n`;
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `hrv-analysis-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function createCharts(analysis) {
+            // RMSSD Comparison
+            const rmssdCtx = document.getElementById('rmssdChart');
+            if (rmssdChart) rmssdChart.destroy();
+
+            rmssdChart = new Chart(rmssdCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Baseline', 'Math', 'Social Media'],
+                    datasets: [{
+                        label: 'RMSSD (ms)',
+                        data: [
+                            analysis.baseline.avgRMSSD,
+                            analysis.math.avgRMSSD,
+                            analysis.social_media.avgRMSSD
+                        ],
+                        backgroundColor: ['#4caf50', '#ff9800', '#2196f3'],
+                        borderColor: ['#388e3c', '#f57c00', '#1976d2'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true },
+                        title: { display: true, text: 'RMSSD Values Across Phases' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'RMSSD (ms)' } }
+                    }
+                }
+            });
+
+            // HR Comparison
+            const hrCtx = document.getElementById('hrChart');
+            if (hrChart) hrChart.destroy();
+
+            hrChart = new Chart(hrCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Baseline', 'Math', 'Social Media'],
+                    datasets: [{
+                        label: 'Heart Rate (BPM)',
+                        data: [
+                            analysis.baseline.avgHR,
+                            analysis.math.avgHR,
+                            analysis.social_media.avgHR
+                        ],
+                        backgroundColor: ['#9c27b0', '#e91e63', '#f06292'],
+                        borderColor: ['#6a1b9a', '#c2185b', '#ec407a'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true },
+                        title: { display: true, text: 'Heart Rate Across Phases' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'BPM' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
