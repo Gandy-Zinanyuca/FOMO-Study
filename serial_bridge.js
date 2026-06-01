@@ -142,14 +142,14 @@ function handleArduinoData(data) {
 
   // Parse different message types
   if (data.startsWith('DATA,')) {
-    // Format: DATA,<phase>,<hr>,<rmssd>,<beat_count>
+    // Format: DATA,<hr>,<rmssd>,<beat_count>
+    // (Arduino doesn't send phase - server determines it)
     const parts = data.substring(5).split(',');
-    if (parts.length >= 4) {
+    if (parts.length >= 3) {
       handleHRVData({
-        phase: parts[0],
-        hr: parseInt(parts[1]),
-        rmssd: parseFloat(parts[2]),
-        beatCount: parseInt(parts[3])
+        hr: parseInt(parts[0]),
+        rmssd: parseFloat(parts[1]),
+        beatCount: parseInt(parts[2])
       });
     }
 
@@ -191,11 +191,10 @@ async function handleHRVData(data) {
   }
 
   try {
-    // Send to server
+    // Send only measurements to server - server determines phase
     const response = await axios.post(
       `${CONFIG.SERVER_URL}/api/hrv/${activeSessionId}`,
       {
-        phase: data.phase,
         hr: data.hr,
         rmssd: data.rmssd,
         beatCount: data.beatCount,
@@ -256,29 +255,26 @@ app.post('/api/session/create', async (req, res) => {
   }
 });
 
-// Start phase
+// Start phase - receive notification from server and send to Arduino
 app.post('/api/phase/:sessionId/start/:phase', async (req, res) => {
   const phase = req.params.phase;
   currentPhase = phase;
 
-  // Send command to Arduino
+  console.log(`📤 Phase change request: ${phase}`);
+
+  // Send command to Arduino (use colon format: PHASE:baseline)
   if (isConnected && port) {
-    port.write(`PHASE,${phase}\n`, (err) => {
+    port.write(`PHASE:${phase}\n`, (err) => {
       if (err) {
         console.error('Failed to send phase command to Arduino:', err);
+      } else {
+        console.log(`✓ Sent to Arduino: PHASE:${phase}`);
       }
     });
   }
 
-  try {
-    const response = await axios.post(
-      `${CONFIG.SERVER_URL}/api/phase/${req.params.sessionId}/start/${phase}`,
-      {}
-    );
-    res.json(response.data);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  // Just acknowledge - don't call server back (prevents loop)
+  res.json({ success: true, phase: phase });
 });
 
 // Health check

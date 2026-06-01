@@ -126,7 +126,7 @@
                     <li class="phase-item" id="phase-baseline">
                         <div>
                             <div class="phase-name">📍 Baseline (Relaxation)</div>
-                            <div class="phase-info">Duration: 2:00</div>
+                            <div class="phase-info">Duration: 1:00</div>
                             <div class="phase-status" id="stat-baseline-status">-</div>
                         </div>
                         <div class="phase-data">
@@ -136,7 +136,7 @@
                     <li class="phase-item" id="phase-math">
                         <div>
                             <div class="phase-name">🧮 Math Challenge</div>
-                            <div class="phase-info">Duration: 2:00</div>
+                            <div class="phase-info">Duration: 1:00</div>
                             <div class="phase-status" id="stat-math-status">-</div>
                         </div>
                         <div class="phase-data">
@@ -201,6 +201,10 @@
         <!-- TEST DATA SECTION -->
         <div class="card full" style="border-top-color: #ff9f40;">
             <h2>🧪 Testing (Without Arduino)</h2>
+            <div style="background: #fff3e0; border-left: 4px solid #ff9f40; padding: 12px; margin-bottom: 15px; border-radius: 4px;">
+                <strong style="color: #e65100;">⚠️ Important:</strong>
+                <p style="color: #666; margin: 5px 0 0 0; font-size: 12px;">Test data can <strong>only be sent when the corresponding phase is active</strong> on the participant side. Participant must click the phase start button first.</p>
+            </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button class="export-btn" onclick="sendTestData('baseline')" style="background: #667eea;">Test Baseline Data</button>
                 <button class="export-btn" onclick="sendTestData('math')" style="background: #f05757;">Test Math Data</button>
@@ -215,6 +219,12 @@
                 <button class="export-btn" onclick="simulatePhaseComplete('social_media')" style="background: #4caf50;">Complete Social</button>
             </div>
             <p style="margin-top: 10px; font-size: 12px; color: #666;">Simulate phase completion events</p>
+
+            <h3 style="margin-top: 20px; color: #d32f2f; font-size: 14px;">🔧 Debug & Reset:</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="export-btn" onclick="resetSessionPhase()" style="background: #d32f2f;">Reset Phase State</button>
+            </div>
+            <p style="margin-top: 10px; font-size: 12px; color: #d32f2f; font-weight: bold;">⚠️ Click if phase is stuck. This clears the current active phase.</p>
         </div>
     </div>
 
@@ -316,35 +326,51 @@
 
                     if (message.type === 'hrv_update') {
                         const phase = message.phase || state.currentPhase;
-                        if (phase && !state.currentPhase) {
-                            state.currentPhase = phase;
-                        }
 
                         document.getElementById('liveHR').textContent = message.hr || '--';
                         document.getElementById('liveRMSSD').textContent = (message.rmssd || 0).toFixed(1);
                         document.getElementById('signalStrength').textContent = '✓ Data received: ' + new Date().toLocaleTimeString();
 
-                        if (message.valid && phase && state.phases[phase]) {
-                            state.phases[phase].data.push({
-                                timestamp: Date.now(),
-                                hr: message.hr,
-                                rmssd: message.rmssd
-                            });
-                            // Always set current phase when data arrives
-                            if (!state.currentPhase) {
-                                state.currentPhase = phase;
+                        // Phase durations (must match CONFIG in server)
+                        const phaseDurations = { baseline: 60, math: 60, social_media: 300 };
+
+                        // Only record data if WITHIN the phase's time window
+                        if (message.valid && phase && state.phases[phase] && state.phaseStartTimes[phase]) {
+                            const phaseStart = state.phaseStartTimes[phase];
+                            const phaseDuration = phaseDurations[phase];
+                            const phaseEnd = phaseStart + (phaseDuration * 1000);
+                            const now = Date.now();
+
+                            // Check if data arrived within the phase's time window
+                            if (now >= phaseStart && now <= phaseEnd) {
+                                state.phases[phase].data.push({
+                                    timestamp: now,
+                                    hr: message.hr,
+                                    rmssd: message.rmssd
+                                });
+                                console.log(`✓ Data recorded for ${phase}: HR=${message.hr}, RMSSD=${message.rmssd}`);
+                                updateStatisticsTable();
+                                updateChart();
+                            } else {
+                                const elapsed = (now - phaseStart) / 1000;
+                                console.log(`⊘ Data rejected for ${phase}: outside time window (elapsed: ${elapsed.toFixed(1)}s, max: ${phaseDuration}s)`);
                             }
-                            updateStatisticsTable();
-                            updateChart();
+                        } else if (message.valid && phase) {
+                            // Data is valid but phase hasn't started
+                            const reason = !state.phaseStartTimes[phase] ? 'phase not started yet' : 'unknown';
+                            console.log(`⊘ Data rejected for ${phase}: ${reason}`);
                         }
 
                         updatePhaseDisplay();
                     } else if (message.type === 'phase_started') {
-                        console.log('▶️ Phase started:', message.phase);
-                        state.currentPhase = message.phase;
-                        state.phaseStartTimes[message.phase] = Date.now();
-                        updatePhaseDisplay();
-                        updateStatisticsTable();
+                        // Only process if phase actually changed (prevents duplicate message processing)
+                        if (state.currentPhase !== message.phase) {
+                            console.log('▶️ Phase started confirmation from server:', message.phase);
+                            state.currentPhase = message.phase;
+                            state.phaseStartTimes[message.phase] = Date.now();
+                            updatePhaseDisplay();
+                            updateStatisticsTable();
+                        }
                     } else if (message.type === 'phase_completed') {
                         console.log('⏹️ Phase completed:', message.phase);
                         const completedPhase = message.phase;
@@ -418,11 +444,15 @@
         }
 
         function updateTimers() {
+            // Show countdown timers for all three phases
             const phases = ['baseline', 'math', 'social_media'];
-            const durations = { baseline: 120, math: 120, social_media: 300 };
+            const durations = { baseline: 60, math: 60, social_media: 300 };
 
             for (const phase of phases) {
                 const startTime = state.phaseStartTimes[phase];
+                const timerId = phase === 'social_media' ? 'smTimer' : (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                const el = document.getElementById(timerId);
+
                 if (startTime) {
                     const elapsed = (Date.now() - startTime) / 1000;
                     const duration = durations[phase];
@@ -431,9 +461,24 @@
                     const secs = Math.floor(remaining % 60);
                     const display = `${mins}:${secs.toString().padStart(2, '0')}`;
 
-                    const timerId = phase === 'social_media' ? 'smTimer' : (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
-                    const el = document.getElementById(timerId);
-                    if (el) el.textContent = display;
+                    if (el) {
+                        el.textContent = display;
+                        // Highlight active phase timer
+                        if (state.currentPhase === phase) {
+                            el.style.fontWeight = 'bold';
+                            el.style.color = '#667eea';
+                        } else {
+                            el.style.fontWeight = 'normal';
+                            el.style.color = 'inherit';
+                        }
+                    }
+                } else {
+                    // Phase not started yet - show dashes
+                    if (el) {
+                        el.textContent = '--:--';
+                        el.style.fontWeight = 'normal';
+                        el.style.color = 'inherit';
+                    }
                 }
             }
         }
@@ -547,6 +592,13 @@
                 return;
             }
 
+            // Check if this phase is currently active
+            if (state.currentPhase !== phase) {
+                console.warn(`⚠️ Cannot send test data for ${phase} - current phase is ${state.currentPhase || 'none'}`);
+                alert(`⚠️ Phase not active!\n\nCurrent phase: ${state.currentPhase || 'None'}\nRequested: ${phase}\n\nPlease wait for the participant to start this phase first.`);
+                return;
+            }
+
             let testData = {};
             if (phase === 'baseline') {
                 testData = { hr: Math.floor(Math.random() * 10) + 68, rmssd: Math.floor(Math.random() * 20) + 40 };
@@ -556,13 +608,22 @@
                 testData = { hr: Math.floor(Math.random() * 12) + 88, rmssd: Math.floor(Math.random() * 15) + 25 };
             }
 
+            console.log(`📊 Sending test data for phase: ${phase}`, testData);
+
             fetch(`${CONFIG.SERVER_URL}/api/hrv/${state.sessionId}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phase: phase, hr: testData.hr, rmssd: testData.rmssd })
             })
             .then(r => r.json())
-            .then(data => console.log('✅ Test data sent:', testData))
+            .then(data => {
+                if (data.success) {
+                    console.log('✅ Test data sent successfully:', testData);
+                } else {
+                    console.warn('⚠️ Server rejected data:', data.reason);
+                    alert(`Server rejected data:\n${data.reason}`);
+                }
+            })
             .catch(err => {
                 console.error('❌ Failed to send test data:', err);
                 alert('Failed to send test data. Make sure server is running on port 3000.');
@@ -619,6 +680,43 @@
             } else {
                 alert('✓ Phase "' + phase + '" marked as complete! (' + state.completedPhases.size + '/3)');
             }
+        }
+
+        function resetSessionPhase() {
+            if (!state.sessionId) {
+                alert('Please join a session first');
+                return;
+            }
+
+            if (!confirm('⚠️ This will reset the current phase state. Are you sure?')) {
+                return;
+            }
+
+            console.log('🔄 Resetting phase state for session:', state.sessionId);
+
+            // Clear local state
+            state.currentPhase = null;
+
+            // Update all phase displays to "Not Started"
+            ['baseline', 'math', 'social_media'].forEach(phase => {
+                const statusEl = document.getElementById('stat-' + phase + '-status');
+                if (statusEl) {
+                    statusEl.textContent = '-';
+                }
+                const displayEl = document.getElementById('stat-' + phase + '-display');
+                if (displayEl) {
+                    displayEl.textContent = '-';
+                    displayEl.style.color = 'inherit';
+                    displayEl.style.fontWeight = 'normal';
+                }
+                const phaseEl = document.getElementById('phase-' + phase);
+                if (phaseEl) {
+                    phaseEl.classList.remove('active', 'complete');
+                }
+            });
+
+            updatePhaseDisplay();
+            alert('✓ Phase state reset! The next phase start from the participant will begin fresh.');
         }
 
         function showStudyComplete() {

@@ -39,10 +39,8 @@ const unsigned long MIN_BEAT_INTERVAL = 300;
 const unsigned long MAX_BEAT_INTERVAL = 1500;
 
 // =====================================================
-// PHASE TRACKING
+// DATA TRANSMISSION
 // =====================================================
-
-byte currentPhase = 0;  // 0=baseline, 1=math, 2=social_media
 
 unsigned long lastDataSend = 0;
 const unsigned long SEND_INTERVAL = 1000;
@@ -89,11 +87,8 @@ void updateAverageBPM() {
 }
 
 void sendDataViaSerial() {
-  const char* phases[] = {"baseline", "math", "social_media"};
-
+  // Send only measurements - server determines phase based on currentPhase
   Serial.print(F("DATA,"));
-  Serial.print(phases[currentPhase]);
-  Serial.print(F(","));
   Serial.print(averageBPM, 1);
   Serial.print(F(","));
   Serial.print(currentRMSSD, 1);
@@ -105,42 +100,24 @@ void processSerialCommand() {
   String command = Serial.readStringUntil('\n');
   command.trim();
 
-  if (command.startsWith("PHASE,")) {
-    String phase = command.substring(6);
-    if (phase == "baseline") currentPhase = 0;
-    else if (phase == "math") currentPhase = 1;
-    else if (phase == "social_media") currentPhase = 2;
+  // Arduino only responds to measurement control commands
+  // NO PHASE commands - phase is controlled only by the interface
 
-    // Reset metrics on phase change
+  if (command == "RESET") {
+    // Reset all measurements
+    beatCount = 0;
     rrSpot = 0;
     validRRCount = 0;
-    currentBPM = 0;
     averageBPM = 0;
     currentRMSSD = 0;
-    beatCount = 0;
+    currentBPM = 0;
     lastBeatTime = 0;
     trackingPeak = false;
     peakSignal = 0;
     troughSignal = 1023;
-
     for (int i = 0; i < RR_BUFFER_SIZE; i++) {
       rrIntervals[i] = 0;
     }
-
-    Serial.print(F("PHASE_CHANGED,"));
-    Serial.println(phase);
-  }
-  else if (command == "RESET") {
-    beatCount = 0;
-    rrSpot = 0;
-    validRRCount = 0;
-    averageBPM = 0;
-    currentRMSSD = 0;
-    currentBPM = 0;
-    lastBeatTime = 0;
-    trackingPeak = false;
-    peakSignal = 0;
-    troughSignal = 1023;
     Serial.println(F("RESET_OK"));
   }
   else if (command == "RAW_ON") {
@@ -152,9 +129,8 @@ void processSerialCommand() {
     Serial.println(F("RAW_STREAM_OFF"));
   }
   else if (command == "QUERY") {
+    // Report current measurements
     Serial.print(F("STATUS,"));
-    Serial.print(currentPhase);
-    Serial.print(F(","));
     Serial.print(averageBPM, 1);
     Serial.print(F(","));
     Serial.print(currentRMSSD, 1);
@@ -191,7 +167,7 @@ void setup() {
 // =====================================================
 
 void loop() {
-  // Handle commands
+  // Handle phase change commands from server
   if (Serial.available() > 0) {
     processSerialCommand();
   }

@@ -143,6 +143,79 @@
         .math-problem input:focus {
             outline: none;
             border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+
+        /* Feedback Styling */
+        .feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 2px solid #4caf50;
+        }
+
+        .feedback.wrong {
+            background: #ffebee;
+            color: #c62828;
+            border: 2px solid #f44336;
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .question-timer {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .question-timer.danger {
+            color: #f44336;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .monitoring-warning {
+            background: #fff3e0;
+            border: 3px solid #ff9800;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            text-align: center;
+            color: #e65100;
+        }
+
+        .monitoring-warning h2 {
+            color: #e65100;
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+
+        .monitoring-warning p {
+            margin: 10px 0;
+            font-size: 15px;
+            line-height: 1.6;
         }
 
         /* Questionnaire Styling */
@@ -416,19 +489,43 @@
                 <span class="sensor-indicator" id="sensorIndicator"></span>
                 <span>Checking sensor connection...</span>
             </div>
-            <button onclick="startStudy()">Start Study</button>
+            <button onclick="goToInitialQuestionnaire()">Start Study</button>
+        </div>
+
+        <!-- INITIAL QUESTIONNAIRE WITH QR CODE -->
+        <div id="initialQuestionnaire" class="phase hidden-content">
+            <h1>📋 Initial Questionnaire</h1>
+            <div class="instructions">
+                <p style="font-size: 16px; line-height: 1.8;"><strong>Before we begin, we appreciate if you could fill out the forms.</strong></p>
+                <p style="margin-top: 15px; font-size: 16px; line-height: 1.8;">Please scan the QR code below to complete the initial questionnaire:</p>
+            </div>
+
+            <div style="margin: 40px 0; text-align: center; background: #f9f9f9; padding: 30px; border-radius: 10px;">
+                <img src="qr_initial.png" alt="Initial QR Code" style="max-width: 280px; height: auto; border: 3px solid #667eea; border-radius: 8px;">
+                <p style="margin-top: 20px; font-size: 12px; color: #999;">QR Code for initial questionnaire</p>
+            </div>
+
+            <button onclick="startStudy()" style="width: 100%; padding: 15px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px;">
+                ✓ I Completed the Questionnaire
+            </button>
         </div>
 
         <!-- PHASE 1: BASELINE -->
         <div id="baseline" class="phase hidden-content">
-            <h1>Phase 1 (1 minute)</h1>
-            <div class="timer" id="baselineTimer">1:00</div>
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 1 OF 3</div>
+                <h1 style="color: white; margin: 10px 0;">Baseline (Relaxation)</h1>
+                <div style="font-size: 36px; font-weight: bold; font-family: 'Courier New';" id="baselineTimer">1:00</div>
+                <div style="font-size: 12px; opacity: 0.9; margin-top: 10px;">⏱️ Data is being recorded</div>
+            </div>
             <div class="instructions">
+                <p><strong>Your task:</strong> Sit comfortably and relax for 1 minute while we measure your baseline HRV.</p>
                 <ul>
                     <li>Sit comfortably and relax</li>
                     <li>Place your <strong>index finger</strong> on the heart rate sensor (fingerprint area)</li>
                     <li>Keep it still and make good contact with the sensor</li>
                     <li>Avoid movement and keep your phone away</li>
+                    <li>Breathe naturally - don't hold your breath</li>
                 </ul>
             </div>
             <div class="status good">
@@ -437,15 +534,107 @@
             </div>
         </div>
 
-        <!-- PHASE 2: MATH CHALLENGE -->
-        <div id="math" class="phase hidden-content">
-            <h1>Phase 2 (1 minute)</h1>
-            <div class="timer" id="mathTimer">1:00</div>
-            <div style="margin: 20px 0; color: #666; font-size: 14px;">
-                <p><strong>Solve as many math problems as you can.</strong></p>
-                <p style="margin-top: 10px;"><strong>Keep your finger on the sensor.</strong></p>
+        <!-- PHASE 1.5: VERIFY SENSOR BEFORE MATH -->
+        <div id="verifySensor" class="phase hidden-content">
+            <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">SENSOR VERIFICATION</div>
+                <h1 style="color: white; margin: 10px 0;">📊 Verify Your Sensor</h1>
+                <div style="font-size: 14px; opacity: 0.9; margin-top: 10px;">Before we begin the Math Challenge</div>
             </div>
-            <div id="mathProblems"></div>
+
+            <div style="background: #f0f4ff; border-left: 4px solid #667eea; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                <p style="margin: 0; color: #333; line-height: 1.6;">
+                    <strong>Please ensure:</strong><br>
+                    ✓ Sensor is firmly attached to your finger<br>
+                    ✓ Your finger is clean and dry<br>
+                    ✓ You're in a comfortable, relaxed position<br>
+                    <br>
+                    Watch the values below update smoothly. Your <strong>Heart Rate</strong> should be between 60-100 BPM and <strong>RMSSD</strong> values should be visible.
+                </p>
+            </div>
+
+            <div style="background: white; border: 2px solid #667eea; border-radius: 10px; padding: 20px; margin-bottom: 20px; text-align: center;">
+                <div style="margin-bottom: 15px;">
+                    <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">Heart Rate (BPM)</div>
+                    <div style="font-size: 32px; font-weight: bold; color: #667eea; font-family: 'Courier New';" id="verifySensorHR">--</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">RMSSD (ms)</div>
+                    <div style="font-size: 32px; font-weight: bold; color: #667eea; font-family: 'Courier New';" id="verifySensorRMSSD">--</div>
+                </div>
+            </div>
+
+            <div class="status good">
+                <span class="sensor-indicator" id="verifySensorIndicator"></span>
+                <span id="verifySensorStatus">⏳ Checking sensor...</span>
+            </div>
+
+            <button onclick="startMathChallenge()" style="width: 100%; padding: 15px; background: #f05757; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px;">
+                ✓ Sensor OK → Start Math Challenge
+            </button>
+            <p style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">If sensor isn't reading properly, adjust your finger and wait a few seconds</p>
+        </div>
+
+        <!-- PHASE 2: MATH CHALLENGE WARNING SCREEN -->
+        <div id="mathWarning" class="phase hidden-content">
+            <div style="background: linear-gradient(135deg, #f05757 0%, #e74c3c 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 2 OF 3</div>
+                <h1 style="color: white; margin: 10px 0;">⚠️ Performance Monitoring</h1>
+            </div>
+
+            <div class="monitoring-warning">
+                <h2>🎯 Important Notice</h2>
+                <p><strong>Your performance is being closely monitored and recorded.</strong></p>
+                <p style="margin-top: 15px;">You will be presented with a series of math and logic questions. Each question has a <strong>strict time limit</strong>.</p>
+                <p style="margin-top: 10px;"><strong style="color: #d84315;">⏰ You have 15 seconds per question.</strong></p>
+                <p style="margin-top: 10px;">Your responses will be compared against average performance scores.</p>
+                <p style="margin-top: 15px; font-size: 14px; opacity: 0.9;">Stay focused. Performance data is being collected in real-time.</p>
+            </div>
+
+            <button onclick="startTimedMathChallenge()" style="width: 100%; padding: 15px; background: #f05757; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px;">
+                📝 Start Math Challenge →
+            </button>
+        </div>
+
+        <!-- PHASE 2: MATH CHALLENGE (TIMED QUESTIONS) -->
+        <div id="math" class="phase hidden-content">
+            <div style="background: linear-gradient(135deg, #f05757 0%, #e74c3c 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 2 OF 3</div>
+                <h1 style="color: white; margin: 10px 0;">Math Challenge - Timed Questions</h1>
+                <div style="font-size: 36px; font-weight: bold; font-family: 'Courier New';" id="mathTimer">1:00</div>
+                <div style="font-size: 12px; opacity: 0.9; margin-top: 10px;">📊 Performance is being evaluated</div>
+            </div>
+
+            <!-- Question Counter and Score -->
+            <div style="display: flex; justify-content: space-around; margin: 20px 0; padding: 15px; background: #f0f4ff; border-radius: 8px;">
+                <div style="text-align: center;">
+                    <div style="font-size: 12px; color: #666;">Question</div>
+                    <div id="questionNumber" style="font-size: 24px; font-weight: bold; color: #667eea;">1 / 8</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 12px; color: #666;">Time per Question</div>
+                    <div class="question-timer" id="questionTimer">15</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 12px; color: #666;">Correct Answers</div>
+                    <div id="correctCount" style="font-size: 24px; font-weight: bold; color: #4caf50;">0</div>
+                </div>
+            </div>
+
+            <!-- Current Question -->
+            <div id="currentQuestion" class="math-problem">
+                <label id="questionText">Loading question...</label>
+                <input type="number" id="questionAnswer" placeholder="Enter your answer" autocomplete="off" step="any">
+                <div id="questionFeedback" class="feedback"></div>
+            </div>
+
+            <!-- Instructions -->
+            <div style="background: #fff3e0; border-left: 4px solid #ff9800; padding: 15px; border-radius: 5px; margin: 20px 0; color: #e65100;">
+                <p><strong>⏱️ You have 15 seconds to answer each question.</strong></p>
+                <p>Press ENTER or click outside the input field to submit your answer.</p>
+                <p style="margin-top: 10px;"><strong>Keep your finger on the sensor at all times.</strong></p>
+            </div>
+
             <div class="status good">
                 <span class="sensor-indicator connected"></span>
                 <span>✓ Sensor contact: GOOD</span>
@@ -454,36 +643,48 @@
 
         <!-- PHASE 3: SOCIAL MEDIA -->
         <div id="socialMedia" class="phase hidden-content">
-            <h1>Phase 3 (5 minutes)</h1>
+            <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 3 OF 3</div>
+                <h1 style="color: white; margin: 10px 0;">Social Media</h1>
+                <div style="font-size: 18px; opacity: 0.9; margin-top: 10px;">Ready to start?</div>
+            </div>
             <div class="instructions">
-                <p><strong>Pick up your phone and open a social media app.</strong></p>
+                <p><strong>In the next 5 minutes, pick up your phone and use social media freely.</strong></p>
                 <p style="margin-top: 15px;"><strong>📱 Suggested activities:</strong></p>
                 <ul>
                     <li>Turn on notifications</li>
                     <li>Check what's happening with your friends - look at stories and recent messages</li>
                     <li>Scroll through your feed</li>
                     <li>Like posts and reply to messages</li>
-                    <li>Use apps like: Instagram, WhatsApp, Snapchat, Facebook, TikTok</li>
+                    <li>Use any social media app: Instagram, WhatsApp, Snapchat, Facebook, TikTok, Twitter, etc.</li>
+                    <li>Use your phone naturally - just as you would normally</li>
                 </ul>
             </div>
             <div class="status" style="background: #fff3e0; border-left-color: #ff9800;">
-                ⏱️ You have 5 minutes. A sound/vibration will alert you when time is up.
+                ⚠️ <strong>Important:</strong> When you click "Start", the 5-minute timer will begin and your HRV data will be recorded.
             </div>
-            <button onclick="startSocialMedia()">Start</button>
+            <button onclick="startSocialMedia()" style="width: 100%; padding: 15px; background: #ff9f40; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px;">
+                ▶️ Start Social Media Phase
+            </button>
         </div>
 
-        <!-- PHASE 3B: SOCIAL MEDIA IN PROGRESS (NO TIMER) -->
+        <!-- PHASE 3B: SOCIAL MEDIA IN PROGRESS (NO COUNTDOWN TIMER FOR PARTICIPANT) -->
         <div id="socialMediaProgress" class="phase hidden-content">
-            <h1>📱 Using Your Phone</h1>
-            <div style="margin: 40px 0; font-size: 18px; color: #666;">
-                The study will alert you when done.
+            <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 3 OF 3 - IN PROGRESS</div>
+                <h1 style="color: white; margin: 10px 0;">📱 Using Social Media</h1>
+                <div style="font-size: 14px; opacity: 0.9; margin-top: 10px;">Enjoy freely browsing</div>
             </div>
-            <div style="margin: 30px 0; font-size: 14px; color: #999;">
-                Just relax and use your phone however you normally would.
+            <div style="margin: 40px 0; font-size: 16px; color: #333; text-align: center; line-height: 1.8;">
+                <p><strong>✓ Data is being recorded</strong></p>
+                <p style="margin-top: 20px; font-size: 14px; color: #666;">Feel free to browse and use social media however you normally would.</p>
+                <p style="margin-top: 15px; font-size: 12px; color: #999;">Don't worry about the time - just use your phone naturally. You'll be alerted when it's time to move on.</p>
             </div>
-            <div class="status">
-                Keep the sensor nearby (you can pick it up again when notified).
+            <div class="status" style="background: #fff3e0; border-left-color: #ff9800; text-align: center;">
+                ✓ Keep your finger on the sensor for accurate measurements
             </div>
+            <!-- Hidden timer element used internally by the timer function -->
+            <div id="social_mediaTimer" style="display: none;"></div>
         </div>
 
         <!-- PHASE 4: QUESTIONNAIRE -->
@@ -513,6 +714,25 @@
             <button onclick="submitQuestionnaire()">Submit</button>
         </div>
 
+        <!-- FINAL QUESTIONNAIRE WITH QR CODE -->
+        <div id="finalQuestionnaire" class="phase hidden-content">
+            <h1>📋 Final Questionnaire</h1>
+            <div class="instructions">
+                <p style="font-size: 16px; line-height: 1.8;"><strong>Thank you for completing the study!</strong></p>
+                <p style="margin-top: 15px; font-size: 16px; line-height: 1.8;">We appreciate if you could fill out the final questionnaire.</p>
+                <p style="margin-top: 15px; font-size: 16px; line-height: 1.8;">Please scan the QR code below to complete the final questionnaire:</p>
+            </div>
+
+            <div style="margin: 40px 0; text-align: center; background: #f9f9f9; padding: 30px; border-radius: 10px;">
+                <img src="qr_final.png" alt="Final QR Code" style="max-width: 280px; height: auto; border: 3px solid #667eea; border-radius: 8px;">
+                <p style="margin-top: 20px; font-size: 12px; color: #999;">QR Code for final questionnaire</p>
+            </div>
+
+            <button onclick="completeStudy()" style="width: 100%; padding: 15px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px;">
+                ✓ I Completed the Questionnaire
+            </button>
+        </div>
+
         <!-- COMPLETION SCREEN -->
         <div id="completion" class="phase hidden-content">
             <h1>✓ Study Complete</h1>
@@ -531,22 +751,28 @@
         // Configuration
         // Dynamically detect server URL based on page location
         const getServerUrl = () => {
-            const hostname = window.location.hostname;
+            const hostname = window.location.hostname || 'localhost';
             return `http://${hostname}:3000`;
         };
 
         const CONFIG = {
             SERVER_URL: getServerUrl(),
-            BASELINE_DURATION: 60, // seconds (1 minute) - reduced for more stress
-            MATH_DURATION: 60, // seconds (1 minute) - reduced for more stress
+            BASELINE_DURATION: 60, // seconds (1 minute)
+            MATH_DURATION: 60, // seconds (1 minute)
             SOCIAL_MEDIA_DURATION: 300, // seconds (5 minutes)
+            TIME_PER_QUESTION: 15, // seconds per question
+            AVERAGE_PERFORMANCE: 65, // Simulated average score for comparison
             MATH_PROBLEMS: [
-                { problem: '47 × 8 = ', correct: 376 },
-                { problem: '256 ÷ 4 = ', correct: 64 },
-                { problem: '123 + 456 = ', correct: 579 },
-                { problem: '892 - 347 = ', correct: 545 },
-                { problem: '72 × 6 = ', correct: 432 },
-                { problem: '825 ÷ 3 = ', correct: 275 }
+                { problem: '23 × 14 = ', correct: 322, type: 'arithmetic' },
+                { problem: '456 + 237 = ', correct: 693, type: 'arithmetic' },
+                { problem: '(48 ÷ 6) × 7 = ', correct: 56, type: 'arithmetic' },
+                { problem: '892 - 368 = ', correct: 524, type: 'arithmetic' },
+                { problem: 'What is 25% of 480?', correct: 120, type: 'word' },
+                { problem: '17 × 19 = ', correct: 323, type: 'arithmetic' },
+                { problem: 'If you buy 4 items at $23 each, total cost?', correct: 92, type: 'word' },
+                { problem: '5² + 4² = ', correct: 41, type: 'arithmetic' },
+                { problem: '735 ÷ 5 = ', correct: 147, type: 'arithmetic' },
+                { problem: 'What is 20% of 365?', correct: 73, type: 'word' }
             ]
         };
 
@@ -559,6 +785,8 @@
             sensorQuality: 'unknown', // 'good', 'poor', 'invalid', 'unknown'
             lastHRV: { hr: 0, rmssd: 0, beatCount: 0 },
             mathAnswers: {},
+            initialResponses: {},
+            finalResponses: {},
             ws: null,
             sensorErrorShown: false // Track if error already shown to avoid spam
         };
@@ -570,7 +798,7 @@
 
             // Check server connection
             checkSensorConnection();
-            generateMathProblems();
+            // Math problems are now presented one at a time with the new timed system
         });
 
         // Functions
@@ -605,7 +833,16 @@
             });
         }
 
+        let connectionCheckInProgress = false;
+
         function checkSensorConnection() {
+            // Prevent multiple simultaneous connection checks
+            if (connectionCheckInProgress) {
+                return;
+            }
+
+            connectionCheckInProgress = true;
+
             // Check real connection to server
             fetch(`${CONFIG.SERVER_URL}/api/health`)
                 .then(response => {
@@ -613,19 +850,35 @@
                         state.sensorConnected = true;
                         updateSensorIndicator();
                         connectWebSocket();
+                        connectionCheckInProgress = false;
                     }
                 })
                 .catch(error => {
                     console.error('Server connection failed:', error);
-                    setTimeout(checkSensorConnection, 3000);
+                    connectionCheckInProgress = false;
+                    // Retry after 3 seconds only if not connected
+                    if (!state.sensorConnected) {
+                        setTimeout(checkSensorConnection, 3000);
+                    }
                 });
         }
 
         function connectWebSocket() {
+            // Prevent creating multiple WebSocket connections
+            if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+                console.log('✓ WebSocket already connected');
+                return;
+            }
+
             const protocol = CONFIG.SERVER_URL.startsWith('https') ? 'wss' : 'ws';
             const wsUrl = CONFIG.SERVER_URL.replace(/^https?/, protocol);
 
             try {
+                // Close old connection if exists
+                if (state.ws) {
+                    state.ws.close();
+                }
+
                 state.ws = new WebSocket(wsUrl);
 
                 state.ws.onopen = () => {
@@ -635,11 +888,37 @@
                 };
 
                 state.ws.onmessage = (event) => {
-                    console.log('Message from server:', event.data);
                     const message = JSON.parse(event.data);
+                    console.log('📩 WebSocket message:', message.type, message);
 
                     if (message.type === 'alert') {
                         playAlert();
+                    }
+
+                    // Start timer when phase actually starts on server (prevent duplicate timers)
+                    if (message.type === 'phase_started') {
+                        console.log(`✅ phase_started from server: ${message.phase} (duration: ${message.duration}s)`);
+                        state.currentPhase = message.phase;
+
+                        // For social media, log confirmation
+                        if (message.phase === 'social_media') {
+                            console.log('📱 SOCIAL MEDIA PHASE STARTED - Timer for 300 seconds (5 minutes)');
+                        }
+
+                        // Always start the timer when server confirms phase start
+                        startPhaseTimer(message.phase, message.duration);
+
+                        // Present first math question if this is the math phase
+                        if (message.phase === 'math') {
+                            presentNextQuestion();
+                        }
+                    }
+
+                    // Handle phase completion
+                    if (message.type === 'phase_completed') {
+                        console.log(`⏹️ Phase completed from server: ${message.phase}`);
+                        // Auto-complete the phase (handles UI transition)
+                        completePhase(message.phase);
                     }
 
                     // Track if we're receiving HRV data
@@ -655,6 +934,30 @@
 
                         validateSensorQuality(state.lastHRV);
                         updateSensorIndicator();
+
+                        // Display sensor data in verify screen
+                        const hrDisplay = document.getElementById('verifySensorHR');
+                        const rmssdDisplay = document.getElementById('verifySensorRMSSD');
+                        const statusEl = document.getElementById('verifySensorStatus');
+                        const indicatorEl = document.getElementById('verifySensorIndicator');
+
+                        if (hrDisplay) hrDisplay.textContent = Math.round(state.lastHRV.hr);
+                        if (rmssdDisplay) rmssdDisplay.textContent = state.lastHRV.rmssd.toFixed(1);
+
+                        // Update sensor status indicator
+                        if (state.sensorQuality === 'good') {
+                            if (statusEl) {
+                                statusEl.textContent = '✓ Sensor ready - you can proceed!';
+                                statusEl.style.color = '#4caf50';
+                            }
+                            if (indicatorEl) indicatorEl.classList.add('connected');
+                        } else if (state.sensorQuality === 'poor') {
+                            if (statusEl) {
+                                statusEl.textContent = '⚠️ Weak signal - adjust your finger';
+                                statusEl.style.color = '#ff9f40';
+                            }
+                        }
+
                         console.log('📊 HRV data received:', state.lastHRV, 'Quality:', state.sensorQuality);
                     }
                 };
@@ -853,6 +1156,21 @@
             });
         }
 
+        function goToInitialQuestionnaire() {
+            console.log('📋 Moving to initial questionnaire');
+            showPhase('initialQuestionnaire');
+        }
+
+        function saveInitialResponses() {
+            console.log('✓ Initial questionnaire completed via QR code');
+            // Questionnaire responses are collected via QR code, not here
+        }
+
+        function completeStudy() {
+            console.log('✅ Study completed - final questionnaire completed via QR code');
+            showPhase('completion');
+        }
+
         function showPhase(phaseName) {
             console.log('🔄 Attempting to show phase:', phaseName);
 
@@ -923,6 +1241,11 @@
 
         function startStudy() {
             console.log('🚀 Starting study...');
+
+            // Save initial questionnaire responses if on that page
+            if (state.currentPhase === 'initialQuestionnaire') {
+                saveInitialResponses();
+            }
             if (!state.sensorConnected) {
                 alert('Sensor not connected. Please check connection and try again.');
                 return;
@@ -936,9 +1259,8 @@
             })
             .then(response => response.json())
             .then(result => {
-                console.log('✓ Session created:', result);
-                // Update state with the NEW session ID from server
-                state.sessionId = result.sessionId;
+                console.log('✓ Session created on server:', result);
+                // Keep the original client-generated session ID (don't overwrite it)
                 console.log('📍 Using session ID:', state.sessionId);
 
                 // Display session ID for experimenter to copy
@@ -949,9 +1271,9 @@
 
                 // Now start the study
                 console.log('→ Starting baseline phase');
-                sendToServer('phase_start', { phase: 'baseline' });
+                startPhaseOnServer('baseline');
                 showPhase('baseline');
-                startPhaseTimer('baseline', CONFIG.BASELINE_DURATION);
+                // Timer will start when phase_started message is received from server
             })
             .catch(error => {
                 console.error('❌ Error creating session:', error);
@@ -959,31 +1281,50 @@
             });
         }
 
-        function startPhaseTimer(phase, duration) {
-            console.log('⏱️ Starting timer for phase:', phase, 'duration:', duration);
-            let remaining = duration;
-            const timerElement = document.getElementById(phase + 'Timer');
+        // Track active timers
+        let activeTimerInterval = null;
+        let lastPhaseStarted = null;
+        let lastPhaseStartTime = null;
 
-            if (timerElement) {
-                console.log('✓ Timer element found for phase:', phase);
-            } else {
-                console.log('ℹ️ No visible timer for phase:', phase, '(hidden timer)');
+        function startPhaseTimer(phase, duration) {
+            // Prevent duplicate timer starts for the same phase within 500ms
+            if (lastPhaseStarted === phase && lastPhaseStartTime && Date.now() - lastPhaseStartTime < 500) {
+                console.warn('⚠️ Duplicate phase_started message ignored:', phase);
+                return;
             }
 
-            const interval = setInterval(() => {
-                const minutes = Math.floor(remaining / 60);
-                const seconds = remaining % 60;
+            console.log('⏱️ Starting timer for ' + phase + ': ' + duration + 's');
+            lastPhaseStarted = phase;
+            lastPhaseStartTime = Date.now();
 
-                // Only update timer if element exists (social_media phase has hidden timer)
-                if (timerElement) {
-                    timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                }
+            // Clear old timer
+            if (activeTimerInterval) clearInterval(activeTimerInterval);
 
+            let remaining = duration;
+            const el = document.getElementById(phase + 'Timer');
+
+            if (!el) {
+                console.error('❌ Timer element NOT found: ' + phase + 'Timer');
+                return;
+            }
+
+            // Update display
+            function update() {
+                const mins = Math.floor(remaining / 60);
+                const secs = remaining % 60;
+                el.textContent = mins + ':' + String(secs).padStart(2, '0');
+            }
+
+            // Show initial
+            update();
+
+            // Count down
+            activeTimerInterval = setInterval(function() {
                 remaining--;
+                update();
 
                 if (remaining < 0) {
-                    console.log('⏰ Timer expired for phase:', phase);
-                    clearInterval(interval);
+                    clearInterval(activeTimerInterval);
                     completePhase(phase);
                 }
             }, 1000);
@@ -992,27 +1333,44 @@
         function completePhase(phase) {
             console.log('⏱️ Phase completed:', phase);
 
-            // Play alert sound and vibration
-            playAlert();
+            // Don't play alert if a later phase has already been started
+            if (phase === 'math' && (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media')) {
+                console.log('✓ Skipping alert - social media phase already active');
+            } else {
+                // Play alert sound and vibration ONCE
+                playAlert();
+            }
 
             // Send completion to server - normalize phase name
             let normalizedPhase = phase;
             if (phase === 'socialMedia' || phase === 'socialMediaProgress') {
                 normalizedPhase = 'social_media';
             }
+
+            // Only send phase_complete once (NOT twice)
             sendToServer('phase_complete', { phase: normalizedPhase });
 
             // Move to next phase
             setTimeout(() => {
                 try {
                     if (phase === 'baseline') {
-                        console.log('✓ Baseline phase complete → Moving to Math');
-                        // IMPORTANT: Send phase_start BEFORE showing the phase
-                        sendToServer('phase_start', { phase: 'math' });
-                        showPhase('math');
-                        startPhaseTimer('math', CONFIG.MATH_DURATION);
+                        console.log('✓ Baseline phase complete → Show Sensor Verification');
+                        // Don't start math yet - show sensor verification screen first
+                        showPhase('verifySensor');
+                        // User will click button to start math challenge
                     } else if (phase === 'math') {
                         console.log('✓ Math phase complete → Moving to Social Media');
+                        console.log('🔍 Current phase state:', state.currentPhase);
+
+                        // Check if social media phase has already been started
+                        if (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media') {
+                            console.log('✅ BLOCKED: Social Media phase already started, NOT showing ready screen');
+                            console.log('   Current phase:', state.currentPhase);
+                            return; // Don't override the current screen
+                        }
+
+                        console.log('⚠️ Showing socialMedia screen (phase change allowed)');
+
                         // Save math answers
                         CONFIG.MATH_PROBLEMS.forEach((_, index) => {
                             const answerInput = document.getElementById(`math${index}`);
@@ -1022,15 +1380,16 @@
                         console.log('📝 Math answers saved:', state.mathAnswers);
                         sendToServer('math_answers', state.mathAnswers);
 
-                        // IMPORTANT: Send phase_start BEFORE showing the phase
-                        sendToServer('phase_start', { phase: 'social_media' });
+                        // For Social Media, DO NOT auto-start the phase
+                        // Wait for participant to click "Start Social Media Phase" button
                         showPhase('socialMedia');
                     } else if (phase === 'social_media' || phase === 'socialMedia' || phase === 'socialMediaProgress') {
-                        console.log('✓ Social Media phase complete → Moving to Completion');
-                        // Skip questionnaire - participants fill different form
-                        // Send completion event
-                        sendToServer('phase_complete', { phase: 'social_media' });
-                        showPhase('completion');
+                        console.log('✓ Social Media phase complete → Moving to Final Questionnaire');
+                        console.log('📊 Phase value received:', phase);
+                        console.log('🎯 Showing finalQuestionnaire now');
+                        // Show final questionnaire
+                        showPhase('finalQuestionnaire');
+                        console.log('✓ finalQuestionnaire displayed');
                     } else {
                         console.log('⚠️ Unknown phase:', phase);
                     }
@@ -1040,10 +1399,148 @@
             }, 500);
         }
 
+        function startMathChallenge() {
+            console.log('🧮 Showing Math Challenge Warning');
+            showPhase('mathWarning');
+        }
+
+        let currentQuestionIndex = 0;
+        let mathScore = 0;
+        let mathQuestionTimer = null;
+        let mathQuestionTimeRemaining = 0;
+
+        function startTimedMathChallenge() {
+            console.log('🧮 Starting Timed Math Challenge');
+            currentQuestionIndex = 0;
+            mathScore = 0;
+            startPhaseOnServer('math');
+            showPhase('math');
+            // First question will be shown when phase_started is received
+        }
+
+        function presentNextQuestion() {
+            if (currentQuestionIndex >= CONFIG.MATH_PROBLEMS.length) {
+                // All questions done - complete phase
+                console.log('✅ All questions completed!');
+                completePhase('math');
+                return;
+            }
+
+            const question = CONFIG.MATH_PROBLEMS[currentQuestionIndex];
+            document.getElementById('questionText').textContent = question.problem;
+            document.getElementById('questionNumber').textContent = (currentQuestionIndex + 1) + ' / ' + CONFIG.MATH_PROBLEMS.length;
+            document.getElementById('questionAnswer').value = '';
+            document.getElementById('questionFeedback').classList.remove('show', 'correct', 'wrong');
+            document.getElementById('questionFeedback').textContent = '';
+
+            // Set up answer input handler
+            const answerInput = document.getElementById('questionAnswer');
+            answerInput.onkeypress = function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            };
+            answerInput.onblur = function() {
+                if (answerInput.value.trim()) {
+                    checkAnswer();
+                }
+            };
+
+            // Focus on input
+            answerInput.focus();
+
+            // Start question timer
+            startQuestionTimer();
+        }
+
+        function startQuestionTimer() {
+            if (mathQuestionTimer) clearInterval(mathQuestionTimer);
+            mathQuestionTimeRemaining = CONFIG.TIME_PER_QUESTION;
+            updateQuestionTimerDisplay();
+
+            mathQuestionTimer = setInterval(function() {
+                mathQuestionTimeRemaining--;
+                updateQuestionTimerDisplay();
+
+                if (mathQuestionTimeRemaining <= 0) {
+                    clearInterval(mathQuestionTimer);
+                    showTimeoutFeedback();
+                }
+            }, 1000);
+        }
+
+        function updateQuestionTimerDisplay() {
+            const timerEl = document.getElementById('questionTimer');
+            timerEl.textContent = mathQuestionTimeRemaining;
+            if (mathQuestionTimeRemaining <= 5) {
+                timerEl.classList.add('danger');
+            } else {
+                timerEl.classList.remove('danger');
+            }
+        }
+
+        function checkAnswer() {
+            if (mathQuestionTimer) clearInterval(mathQuestionTimer);
+
+            const answerInput = document.getElementById('questionAnswer');
+            const userAnswer = parseFloat(answerInput.value);
+            const question = CONFIG.MATH_PROBLEMS[currentQuestionIndex];
+            const correctAnswer = question.correct;
+            const feedback = document.getElementById('questionFeedback');
+
+            // Allow for small rounding errors in decimal answers
+            const tolerance = 0.5;
+            const isCorrect = Math.abs(userAnswer - correctAnswer) <= tolerance;
+
+            if (isCorrect) {
+                mathScore++;
+                feedback.classList.add('show', 'correct');
+                feedback.textContent = '✅ CORRECT!';
+                document.getElementById('correctCount').textContent = mathScore;
+                answerInput.style.borderColor = '#4caf50';
+
+                // Move to next question after 1 second
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    presentNextQuestion();
+                }, 1000);
+            } else {
+                feedback.classList.add('show', 'wrong');
+                feedback.textContent = '❌ WRONG - Correct answer: ' + correctAnswer;
+                answerInput.style.borderColor = '#f44336';
+
+                // Move to next question after 2 seconds
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    presentNextQuestion();
+                }, 2000);
+            }
+        }
+
+        function showTimeoutFeedback() {
+            const answerInput = document.getElementById('questionAnswer');
+            const feedback = document.getElementById('questionFeedback');
+            const question = CONFIG.MATH_PROBLEMS[currentQuestionIndex];
+
+            feedback.classList.add('show', 'wrong');
+            feedback.textContent = '⏰ TIME OUT! - Correct answer was: ' + question.correct;
+            answerInput.style.borderColor = '#f44336';
+            answerInput.disabled = true;
+
+            // Move to next question after 2 seconds
+            setTimeout(() => {
+                answerInput.style.borderColor = '#ddd';
+                answerInput.disabled = false;
+                currentQuestionIndex++;
+                presentNextQuestion();
+            }, 2000);
+        }
+
         function startSocialMedia() {
             showPhase('socialMediaProgress');
-            sendToServer('phase_start', { phase: 'social_media' });
-            startPhaseTimer('social_media', CONFIG.SOCIAL_MEDIA_DURATION);
+            startPhaseOnServer('social_media');
+            // Timer will start when phase_started message is received from server
         }
 
         function submitQuestionnaire() {
@@ -1094,6 +1591,30 @@
                     tag: 'phase-complete'
                 });
             }
+        }
+
+        function startPhaseOnServer(phase) {
+            /**
+             * Actually START a phase on the server
+             * This calls the /api/phase endpoint which:
+             * - Sets session.currentPhase
+             * - Starts the phase timer
+             * - Broadcasts phase_started message to experimenter
+             */
+            console.log('📍 Starting phase on server:', phase);
+
+            fetch(`${CONFIG.SERVER_URL}/api/phase/${state.sessionId}/start/${phase}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            })
+            .then(response => response.json())
+            .then(result => {
+                console.log('✅ Phase started on server:', result);
+            })
+            .catch(error => {
+                console.error('❌ Error starting phase on server:', error);
+            });
         }
 
         function sendToServer(action, data) {
