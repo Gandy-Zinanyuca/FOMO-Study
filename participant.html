@@ -17,35 +17,36 @@
             min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: center;
-            padding: 20px;
+            align-items: flex-start;
+            padding: 8px;
+            padding-top: 12px;
         }
 
         .container {
             width: 100%;
             max-width: 700px;
             background: white;
-            border-radius: 20px;
+            border-radius: 15px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            padding: 40px;
+            padding: 18px 22px;
             text-align: center;
-            min-height: 500px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
         }
 
         h1 {
             color: #667eea;
-            margin-bottom: 30px;
-            font-size: 28px;
+            margin-bottom: 10px;
+            font-size: 21px;
+            font-weight: 600;
         }
 
         .timer {
-            font-size: 72px;
+            font-size: 52px;
             font-weight: bold;
             color: #667eea;
-            margin: 30px 0;
+            margin: 10px 0;
             font-family: 'Courier New', monospace;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
@@ -55,26 +56,39 @@
         }
 
         .instructions {
-            font-size: 16px;
-            line-height: 1.8;
+            font-size: 13px;
+            line-height: 1.4;
             color: #333;
-            margin: 20px 0;
+            margin: 8px 0;
             text-align: left;
         }
 
         .instructions li {
-            margin: 15px 0;
-            margin-left: 20px;
+            margin: 4px 0;
+            margin-left: 18px;
+        }
+
+        .instructions p {
+            margin: 5px 0;
         }
 
         .status {
-            margin: 25px 0;
-            padding: 15px;
+            margin: 8px 0;
+            padding: 10px;
             background: #f0f4ff;
             border-left: 4px solid #667eea;
             border-radius: 8px;
             color: #333;
-            font-size: 14px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .status span:last-child {
+            flex: 1;
+            min-width: 180px;
         }
 
         .status.good {
@@ -87,11 +101,11 @@
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            padding: 15px 40px;
-            font-size: 16px;
-            border-radius: 10px;
+            padding: 10px 25px;
+            font-size: 14px;
+            border-radius: 8px;
             cursor: pointer;
-            margin: 20px 0;
+            margin: 8px 0;
             transition: transform 0.2s, box-shadow 0.2s;
             font-weight: bold;
         }
@@ -116,25 +130,25 @@
         /* Math Problem Styling */
         .math-problem {
             background: #f9f9f9;
-            padding: 15px;
-            margin: 15px 0;
-            border-radius: 8px;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
             border-left: 4px solid #667eea;
             text-align: left;
         }
 
         .math-problem label {
             display: block;
-            margin: 10px 0 5px 0;
+            margin: 0 0 6px 0;
             color: #333;
-            font-weight: bold;
-            font-size: 16px;
+            font-weight: 600;
+            font-size: 13px;
         }
 
         .math-problem input {
             width: 100%;
-            padding: 10px;
-            font-size: 16px;
+            padding: 7px;
+            font-size: 13px;
             border: 2px solid #ddd;
             border-radius: 5px;
             transition: border-color 0.3s;
@@ -148,11 +162,11 @@
 
         /* Feedback Styling */
         .feedback {
-            margin-top: 15px;
-            padding: 12px;
+            margin-top: 8px;
+            padding: 8px;
             border-radius: 6px;
             font-weight: bold;
-            font-size: 16px;
+            font-size: 12px;
             display: none;
         }
 
@@ -180,9 +194,9 @@
         }
 
         .question-timer {
-            font-size: 24px;
+            font-size: 18px;
             font-weight: bold;
-            margin: 20px 0;
+            margin: 8px 0;
             font-family: 'Courier New', monospace;
         }
 
@@ -196,51 +210,87 @@
             50% { opacity: 0.5; }
         }
 
+        .phase-header {
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .phase-header .phase-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .phase-header h1 {
+            color: white;
+            margin: 5px 0;
+            font-size: 20px;
+        }
+
+        .phase-header .phase-timer {
+            font-size: 32px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            margin: 8px 0;
+        }
+
+        .phase-header .phase-subtitle {
+            font-size: 11px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
         .monitoring-warning {
             background: #fff3e0;
             border: 3px solid #ff9800;
-            border-radius: 10px;
-            padding: 25px;
-            margin: 20px 0;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
             text-align: center;
             color: #e65100;
         }
 
         .monitoring-warning h2 {
             color: #e65100;
-            margin-bottom: 15px;
-            font-size: 22px;
+            margin-bottom: 8px;
+            font-size: 16px;
+            font-weight: 600;
         }
 
         .monitoring-warning p {
-            margin: 10px 0;
-            font-size: 15px;
-            line-height: 1.6;
+            margin: 4px 0;
+            font-size: 12px;
+            line-height: 1.35;
         }
 
         /* Questionnaire Styling */
         .form-group {
-            margin: 25px 0;
+            margin: 8px 0;
             text-align: left;
         }
 
         .form-group label {
             display: block;
-            margin-bottom: 10px;
+            margin-bottom: 4px;
             color: #333;
-            font-weight: bold;
-            font-size: 16px;
+            font-weight: 600;
+            font-size: 13px;
         }
 
         .form-group textarea {
             width: 100%;
-            padding: 12px;
-            font-size: 14px;
+            padding: 8px;
+            font-size: 12px;
             border: 2px solid #ddd;
-            border-radius: 8px;
+            border-radius: 6px;
             font-family: Arial, sans-serif;
             resize: vertical;
-            min-height: 100px;
+            min-height: 70px;
         }
 
         .form-group textarea:focus {
@@ -250,19 +300,20 @@
 
         .radio-group {
             display: flex;
-            gap: 20px;
+            gap: 15px;
             justify-content: flex-start;
             flex-wrap: wrap;
-            margin-top: 15px;
+            margin-top: 8px;
         }
 
         .radio-group label {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             margin: 0;
             font-weight: normal;
             cursor: pointer;
+            font-size: 13px;
         }
 
         .radio-group input[type="radio"] {
@@ -280,13 +331,13 @@
         }
 
         .sensor-indicator {
-            display: inline-block;
+            display: inline-flex;
             width: 12px;
             height: 12px;
             border-radius: 50%;
             background: #ff9800;
             animation: pulse 1.5s infinite;
-            margin-right: 8px;
+            flex-shrink: 0;
         }
 
         .sensor-indicator.connected {
@@ -450,17 +501,17 @@
             <h1>Research Study</h1>
 
             <!-- PARTICIPANT ID CARD - VISIBLE ON WELCOME -->
-            <div style="background: #e3f2fd; border: 2px solid #667eea; border-radius: 10px; padding: 15px; margin-bottom: 25px; text-align: center;">
-                <div style="font-size: 12px; color: #667eea; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+            <div style="background: #e3f2fd; border: 2px solid #667eea; border-radius: 8px; padding: 10px; margin-bottom: 10px; text-align: center;">
+                <div style="font-size: 10px; color: #667eea; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 5px;">
                     📱 Your Participant ID
                 </div>
-                <div style="background: white; padding: 12px; border-radius: 5px; font-family: 'Courier New', monospace; font-size: 18px; color: #333; font-weight: bold; word-break: break-all; margin-bottom: 10px;" id="participantIdDisplay">
+                <div style="background: white; padding: 8px; border-radius: 5px; font-family: 'Courier New', monospace; font-size: 14px; color: #333; font-weight: bold; word-break: break-all; margin-bottom: 6px;" id="participantIdDisplay">
                     Loading...
                 </div>
-                <button onclick="copyParticipantId(event)" style="background: #667eea; color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%;">
+                <button onclick="copyParticipantId(event)" style="background: #667eea; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: bold; width: 100%;">
                     📋 Copy ID for Experimenter
                 </button>
-                <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                <div style="font-size: 9px; color: #666; margin-top: 5px;">
                     Share this ID with the experimenter to begin the session
                 </div>
             </div>
@@ -487,7 +538,7 @@
             </div>
             <div class="status">
                 <span class="sensor-indicator" id="sensorIndicator"></span>
-                <span>Checking sensor connection...</span>
+                <span id="introSensorStatus">Checking sensor connection...</span>
             </div>
             <button onclick="goToInitialQuestionnaire()">Start Study</button>
         </div>
@@ -534,65 +585,42 @@
             </div>
         </div>
 
-        <!-- PHASE 1.5: VERIFY SENSOR BEFORE MATH -->
-        <div id="verifySensor" class="phase hidden-content">
-            <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
-                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">SENSOR VERIFICATION</div>
-                <h1 style="color: white; margin: 10px 0;">📊 Verify Your Sensor</h1>
-                <div style="font-size: 14px; opacity: 0.9; margin-top: 10px;">Before we begin the Math Challenge</div>
+
+        <!-- PHASE 2 READY: MATH CHALLENGE READY SCREEN -->
+        <div id="mathReady" class="phase hidden-content">
+            <div style="background: linear-gradient(135deg, #f05757 0%, #e74c3c 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 2 OF 3</div>
+                <h1 style="color: white; margin: 10px 0;">⚠️ Ready for Math Challenge?</h1>
             </div>
 
-            <div style="background: #f0f4ff; border-left: 4px solid #667eea; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
-                <p style="margin: 0; color: #333; line-height: 1.6;">
-                    <strong>Please ensure:</strong><br>
-                    ✓ Sensor is firmly attached to your finger<br>
-                    ✓ Your finger is clean and dry<br>
-                    ✓ You're in a comfortable, relaxed position<br>
-                    <br>
-                    Watch the values below update smoothly. Your <strong>Heart Rate</strong> should be between 60-100 BPM and <strong>RMSSD</strong> values should be visible.
-                </p>
+            <div class="instructions">
+                <p><strong>In the next minute, you'll solve math and logic problems.</strong></p>
+                <ul>
+                    <li>You'll be presented with a series of questions</li>
+                    <li>Each question has a <strong>15-second time limit</strong></li>
+                    <li>Your responses are being recorded</li>
+                    <li><strong>Keep your finger on the sensor at all times</strong></li>
+                </ul>
             </div>
 
-            <div style="background: white; border: 2px solid #667eea; border-radius: 10px; padding: 20px; margin-bottom: 20px; text-align: center;">
-                <div style="margin-bottom: 15px;">
+            <div style="background: white; border: 2px solid #f05757; border-radius: 10px; padding: 15px; margin-bottom: 20px; text-align: center;">
+                <div style="margin-bottom: 12px;">
                     <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">Heart Rate (BPM)</div>
-                    <div style="font-size: 32px; font-weight: bold; color: #667eea; font-family: 'Courier New';" id="verifySensorHR">--</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #f05757; font-family: 'Courier New';" id="mathReadyHR">--</div>
                 </div>
                 <div>
                     <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">RMSSD (ms)</div>
-                    <div style="font-size: 32px; font-weight: bold; color: #667eea; font-family: 'Courier New';" id="verifySensorRMSSD">--</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #f05757; font-family: 'Courier New';" id="mathReadyRMSSD">--</div>
                 </div>
             </div>
 
             <div class="status good">
-                <span class="sensor-indicator" id="verifySensorIndicator"></span>
-                <span id="verifySensorStatus">⏳ Checking sensor...</span>
-            </div>
-
-            <button onclick="startMathChallenge()" style="width: 100%; padding: 15px; background: #f05757; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px;">
-                ✓ Sensor OK → Start Math Challenge
-            </button>
-            <p style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">If sensor isn't reading properly, adjust your finger and wait a few seconds</p>
-        </div>
-
-        <!-- PHASE 2: MATH CHALLENGE WARNING SCREEN -->
-        <div id="mathWarning" class="phase hidden-content">
-            <div style="background: linear-gradient(135deg, #f05757 0%, #e74c3c 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
-                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 2 OF 3</div>
-                <h1 style="color: white; margin: 10px 0;">⚠️ Performance Monitoring</h1>
-            </div>
-
-            <div class="monitoring-warning">
-                <h2>🎯 Important Notice</h2>
-                <p><strong>Your performance is being closely monitored and recorded.</strong></p>
-                <p style="margin-top: 15px;">You will be presented with a series of math and logic questions. Each question has a <strong>strict time limit</strong>.</p>
-                <p style="margin-top: 10px;"><strong style="color: #d84315;">⏰ You have 15 seconds per question.</strong></p>
-                <p style="margin-top: 10px;">Your responses will be compared against average performance scores.</p>
-                <p style="margin-top: 15px; font-size: 14px; opacity: 0.9;">Stay focused. Performance data is being collected in real-time.</p>
+                <span class="sensor-indicator" id="mathReadySensorIndicator"></span>
+                <span id="mathReadySensorStatus">⏳ Checking sensor...</span>
             </div>
 
             <button onclick="startTimedMathChallenge()" style="width: 100%; padding: 15px; background: #f05757; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px;">
-                📝 Start Math Challenge →
+                📝 Start Math Challenge
             </button>
         </div>
 
@@ -641,12 +669,11 @@
             </div>
         </div>
 
-        <!-- PHASE 3: SOCIAL MEDIA -->
+        <!-- PHASE 3: SOCIAL MEDIA READY -->
         <div id="socialMedia" class="phase hidden-content">
             <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
                 <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">PHASE 3 OF 3</div>
-                <h1 style="color: white; margin: 10px 0;">Social Media</h1>
-                <div style="font-size: 18px; opacity: 0.9; margin-top: 10px;">Ready to start?</div>
+                <h1 style="color: white; margin: 10px 0;">Ready for Social Media?</h1>
             </div>
             <div class="instructions">
                 <p><strong>In the next 5 minutes, pick up your phone and use social media freely.</strong></p>
@@ -660,10 +687,24 @@
                     <li>Use your phone naturally - just as you would normally</li>
                 </ul>
             </div>
-            <div class="status" style="background: #fff3e0; border-left-color: #ff9800;">
-                ⚠️ <strong>Important:</strong> When you click "Start", the 5-minute timer will begin and your HRV data will be recorded.
+
+            <div style="background: white; border: 2px solid #ff9f40; border-radius: 10px; padding: 15px; margin-bottom: 20px; text-align: center;">
+                <div style="margin-bottom: 12px;">
+                    <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">Heart Rate (BPM)</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #ff9f40; font-family: 'Courier New';" id="socialReadyHR">--</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px;">RMSSD (ms)</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #ff9f40; font-family: 'Courier New';" id="socialReadyRMSSD">--</div>
+                </div>
             </div>
-            <button onclick="startSocialMedia()" style="width: 100%; padding: 15px; background: #ff9f40; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px;">
+
+            <div class="status good">
+                <span class="sensor-indicator" id="socialReadySensorIndicator"></span>
+                <span id="socialReadySensorStatus">⏳ Checking sensor...</span>
+            </div>
+
+            <button onclick="startSocialMedia()" style="width: 100%; padding: 15px; background: #ff9f40; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 20px;">
                 ▶️ Start Social Media Phase
             </button>
         </div>
@@ -935,28 +976,35 @@
                         validateSensorQuality(state.lastHRV);
                         updateSensorIndicator();
 
-                        // Display sensor data in verify screen
-                        const hrDisplay = document.getElementById('verifySensorHR');
-                        const rmssdDisplay = document.getElementById('verifySensorRMSSD');
-                        const statusEl = document.getElementById('verifySensorStatus');
-                        const indicatorEl = document.getElementById('verifySensorIndicator');
+                        // Update HR/RMSSD display on all ready screens
+                        const readyScreens = [
+                            { hrEl: 'mathReadyHR', rmssdEl: 'mathReadyRMSSD', statusEl: 'mathReadySensorStatus', indicatorEl: 'mathReadySensorIndicator' },
+                            { hrEl: 'socialReadyHR', rmssdEl: 'socialReadyRMSSD', statusEl: 'socialReadySensorStatus', indicatorEl: 'socialReadySensorIndicator' }
+                        ];
 
-                        if (hrDisplay) hrDisplay.textContent = Math.round(state.lastHRV.hr);
-                        if (rmssdDisplay) rmssdDisplay.textContent = state.lastHRV.rmssd.toFixed(1);
+                        readyScreens.forEach(screen => {
+                            const hrDisplay = document.getElementById(screen.hrEl);
+                            const rmssdDisplay = document.getElementById(screen.rmssdEl);
+                            const statusEl = document.getElementById(screen.statusEl);
+                            const indicatorEl = document.getElementById(screen.indicatorEl);
 
-                        // Update sensor status indicator
-                        if (state.sensorQuality === 'good') {
-                            if (statusEl) {
-                                statusEl.textContent = '✓ Sensor ready - you can proceed!';
-                                statusEl.style.color = '#4caf50';
+                            if (hrDisplay) hrDisplay.textContent = Math.round(state.lastHRV.hr);
+                            if (rmssdDisplay) rmssdDisplay.textContent = state.lastHRV.rmssd.toFixed(1);
+
+                            // Update sensor status indicator
+                            if (state.sensorQuality === 'good') {
+                                if (statusEl) {
+                                    statusEl.textContent = '✓ Sensor ready - you can proceed!';
+                                    statusEl.style.color = '#4caf50';
+                                }
+                                if (indicatorEl) indicatorEl.classList.add('connected');
+                            } else if (state.sensorQuality === 'poor') {
+                                if (statusEl) {
+                                    statusEl.textContent = '⚠️ Weak signal - adjust your finger';
+                                    statusEl.style.color = '#ff9f40';
+                                }
                             }
-                            if (indicatorEl) indicatorEl.classList.add('connected');
-                        } else if (state.sensorQuality === 'poor') {
-                            if (statusEl) {
-                                statusEl.textContent = '⚠️ Weak signal - adjust your finger';
-                                statusEl.style.color = '#ff9f40';
-                            }
-                        }
+                        });
 
                         console.log('📊 HRV data received:', state.lastHRV, 'Quality:', state.sensorQuality);
                     }
@@ -1113,7 +1161,7 @@
 
         function updateSensorIndicator() {
             const indicator = document.getElementById('sensorIndicator');
-            const statusText = document.querySelector('.status span');
+            const statusText = document.querySelector('.status span:last-child');
 
             if (!state.sensorConnected) {
                 indicator.classList.remove('connected');
@@ -1354,9 +1402,9 @@
             setTimeout(() => {
                 try {
                     if (phase === 'baseline') {
-                        console.log('✓ Baseline phase complete → Show Sensor Verification');
-                        // Don't start math yet - show sensor verification screen first
-                        showPhase('verifySensor');
+                        console.log('✓ Baseline phase complete → Show Math Ready Screen');
+                        // Show math ready screen with sensor verification
+                        showPhase('mathReady');
                         // User will click button to start math challenge
                     } else if (phase === 'math') {
                         console.log('✓ Math phase complete → Moving to Social Media');
@@ -1400,8 +1448,9 @@
         }
 
         function startMathChallenge() {
-            console.log('🧮 Showing Math Challenge Warning');
-            showPhase('mathWarning');
+            // This function is kept for backward compatibility
+            // Now directly starts the timed math challenge
+            startTimedMathChallenge();
         }
 
         let currentQuestionIndex = 0;

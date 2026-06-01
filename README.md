@@ -248,6 +248,274 @@ node server.js
 
 ---
 
+## Phase Flow & Synchronization Architecture
+
+### Overview
+
+The FOMO Study uses a **server-driven phase management system** with **client-side time window filtering** to ensure perfect synchronization between participant and experimenter interfaces while recording data only during the intended measurement windows.
+
+### Phase Sequence
+
+```
+Baseline Phase (60s)
+        ↓
+    (Transition)
+        ↓
+Math Challenge Phase (60s)
+        ↓
+    (Transition)
+        ↓
+Social Media Phase (300s)
+        ↓
+    Study Complete
+```
+
+### Synchronization Architecture
+
+#### Server Phase Management
+
+The server maintains complete phase state for each session:
+
+```javascript
+// Server-side phase tracking
+session.currentPhase = "baseline" | "math" | "social_media" | null
+session.phaseStartTime = timestamp when phase started
+session.phaseTimeDuration = 60 (baseline/math) or 300 (social_media)
+```
+
+When a participant clicks "Start Phase":
+1. **Server receives**: `/api/phase/:sessionId/start/:phase` request
+2. **Server updates**: Sets `currentPhase = phase` and records exact start timestamp
+3. **Server broadcasts**: WebSocket message `{type: "phase_started", phase, duration, timestamp}` to BOTH participant and experimenter
+4. **Server starts timer**: Countdown will automatically expire and broadcast `phase_completed` when duration is reached
+
+#### Client-Side Timer Synchronization
+
+Both participant and experimenter receive the **same** `phase_started` message from the server and calculate the remaining time from the duration provided:
+
+```javascript
+// When phase_started arrives on participant client
+{
+  "type": "phase_started",
+  "phase": "baseline",
+  "duration": 60,           // ← Server provides exact duration
+  "timestamp": 1234567890
+}
+
+// Client starts countdown from 'duration' value
+startPhaseTimer(phase, duration) {
+  let remaining = duration;
+  let updateInterval = setInterval(() => {
+    remaining--;
+    updateDisplay(remaining);
+    if (remaining <= 0) {
+      clearInterval(updateInterval);
+    }
+  }, 1000);
+}
+```
+
+**Result**: Both interfaces count down the exact same timer because they both start from the server-provided duration at the same moment the message arrives.
+
+#### Data Recording: Time Window Filtering
+
+**Data is NOT recorded based on server-side phase state.** Instead, clients use **time window filtering**:
+
+```javascript
+// Experimenter records data only if it falls within the phase window
+When hrv_update arrives {phase: "baseline", hr: 72, rmssd: 45.3, timestamp: 1234567891000}:
+  
+  // Check if this data point is within the baseline phase time window
+  phaseStartTime = phaseStartTimes["baseline"]      // recorded when phase_started arrived
+  timeWindowStart = phaseStartTime
+  timeWindowEnd = phaseStartTime + (60 * 1000)      // 60 seconds in milliseconds
+  
+  if (currentTime >= timeWindowStart AND currentTime <= timeWindowEnd) {
+    ✓ Record the data point
+  } else {
+    ✗ Reject the data point (outside time window)
+  }
+```
+
+**Key principle**: Data is recorded only when the data point's timestamp falls within `[phase_start_time, phase_start_time + phase_duration]`.
+
+### Race Condition Prevention
+
+The system encountered several race conditions during development, which are now prevented through explicit guards:
+
+#### Race Condition 1: Social Media Phase Restart
+
+**Problem**: When the participant clicked "Start Social Media", if the math phase completion timer fired within 500ms of that click, the `completePhase('math')` function would show the "Ready to start social media?" screen, overwriting the "In progress" screen the participant had just navigated to.
+
+**Solution - Detection Guard**:
+```javascript
+function completePhase(phase) {
+  // Before showing the next phase's ready screen, check if that phase already started
+  if (phase === 'math' && 
+      (state.currentPhase === 'socialMediaProgress' || 
+       state.currentPhase === 'socialMedia' || 
+       state.currentPhase === 'social_media')) {
+    console.log('✓ Social Media phase already started, not showing ready screen');
+    return;  // ← Skip showing the ready screen
+  }
+  
+  // ... show ready screen
+}
+```
+
+#### Race Condition 2: Duplicate Alert Sounds
+
+**Problem**: Even if the screen didn't change, the system was playing an alert sound when math phase completed, interrupting the participant's social media usage.
+
+**Solution - Alert Guard**:
+```javascript
+function playCompletionAlert(phase) {
+  // Don't play alert if social media is already active
+  if (phase === 'math' && 
+      (state.currentPhase === 'socialMediaProgress' || 
+       state.currentPhase === 'socialMedia' || 
+       state.currentPhase === 'social_media')) {
+    console.log('✓ Skipping alert - social media phase already active');
+    return;  // ← No sound
+  }
+  
+  // ... play alert
+}
+```
+
+#### Race Condition 3: Duplicate Phase Start Messages
+
+**Problem**: If the server sent multiple `phase_started` messages within a short time window, clients would create multiple countdown timers, causing the display to update erratically.
+
+**Solution - Deduplication Guard**:
+```javascript
+let lastPhaseStarted = null;
+let lastPhaseStartTime = null;
+
+function startPhaseTimer(phase, duration) {
+  // Ignore duplicate messages for the same phase within 500ms
+  if (lastPhaseStarted === phase && 
+      lastPhaseStartTime && 
+      Date.now() - lastPhaseStartTime < 500) {
+    console.warn('⚠️ Duplicate phase_started message ignored:', phase);
+    return;  // ← Skip creating another timer
+  }
+  
+  lastPhaseStarted = phase;
+  lastPhaseStartTime = Date.now();
+  
+  // ... create timer
+}
+```
+
+#### Race Condition 4: Duplicate Phase Completion Messages
+
+**Problem**: The system was sending `phase_complete` messages twice for the social media phase - once at the start and once in a delayed callback.
+
+**Solution**: Removed the duplicate call in the delayed callback; only send once when the phase actually completes.
+
+### UI Flow Per Phase
+
+#### Baseline Phase (60 seconds)
+
+```
+1. Participant sees: "Are you ready to start the baseline phase?"
+   - Displays current heart rate and RMSSD for sensor verification
+   - Shows session ID
+   
+2. Participant clicks: "Start Study"
+   
+3. Both interfaces show: Countdown timer "1:00" → "0:59" → ... → "0:00"
+   - Participant sees: Breathing guide, sensor status, live HR/RMSSD
+   - Experimenter sees: Baseline data points plotting on chart, statistics updating
+   
+4. At 0:00 seconds:
+   - Server broadcasts phase_completed for baseline
+   - Timer stops
+   - Automatically shows "Ready for Math Challenge?" screen
+```
+
+#### Math Challenge Phase (60 seconds)
+
+```
+1. Participant sees: 
+   - Warning screen: "Your performance is being closely monitored"
+   - Instructions: "Solve as many problems as you can correctly"
+   
+2. Participant clicks: "Start Math Challenge"
+   
+3. Both interfaces show: Countdown timer "1:00" → "0:59" → ... → "0:00"
+   - Participant sees: 
+     - Math question (2-digit multiplication, percentage, order of operations, squares)
+     - 15-second timer per question
+     - GREEN feedback for correct answers
+     - RED with shake animation for wrong answers
+     - Performance comparison to average (65%)
+   - Experimenter sees:
+     - RED line on chart (separate from baseline blue line)
+     - Usually shows significant RMSSD drop (stress response)
+     - Statistics table updates with math phase data
+   
+4. At 0:00 seconds:
+   - Server broadcasts phase_completed for math
+   - Timer stops
+   - Alert sound plays (unless social media is already active)
+   - Automatically shows "Ready for Social Media?" screen
+```
+
+#### Social Media Phase (300 seconds)
+
+```
+1. Participant sees:
+   - "Ready to start the social media phase?"
+   - Suggested activities: Instagram, Twitter, TikTok, etc.
+   
+2. Participant clicks: "Start Social Media Phase"
+   ✓ RACE CONDITION CHECK: If math phase completed within 500ms,
+     this click is accepted and the ready screen does NOT get shown again
+   
+3. Both interfaces show: Progress screen (experimenter sees countdown, participant doesn't)
+   - Participant sees:
+     - NO visible countdown timer (prevents time anxiety)
+     - Message: "You can use social media for the next 5 minutes. Don't worry about the time - just use your phone naturally"
+     - Live HR/RMSSD display (optional, for reference)
+   - Experimenter sees:
+     - ORANGE line on chart (separate from baseline and math)
+     - Countdown timer: "5:00" → "4:59" → ... → "0:00"
+     - Statistics updating in real-time
+     - Usually shows RMSSD patterns related to FOMO/social anxiety
+   
+4. At 0:00 seconds:
+   - Server broadcasts phase_completed for social_media
+   - Timer stops (not visible to participant anyway)
+   - No alert sound (doesn't interrupt social media usage)
+   - Study complete message shown to both interfaces
+```
+
+### Data Recording Verification
+
+To verify that data is recorded only during the intended phases:
+
+1. **Check time windows**: Experimenter dashboard shows the exact start and end time of each phase
+2. **Review CSV export**: Each data point includes timestamp; verify they fall within correct phase windows:
+   - Baseline: First 60 seconds after baseline start
+   - Math: Second 60 seconds (after baseline + 60s) 
+   - Social Media: 300 seconds after math starts
+3. **Statistics**: Only data within each phase's time window is counted in averages
+
+### Session ID Consistency
+
+All three systems (participant interface, experimenter dashboard, Arduino) must use the same session ID:
+
+- **Participant interface**: Generates session ID (e.g., `USER_1234567890`)
+- **Experimenter dashboard**: Joins same session ID manually
+- **Server**: Matches both clients to same session
+- **Arduino (optional)**: Receives phase notifications for status tracking
+
+The session ID is visible in the participant interface header and must match exactly for the experimenter to join the same session.
+
+---
+
 ## Understanding the Data
 
 ### Heart Rate Variability (HRV)
@@ -271,12 +539,124 @@ Lower HRV indicates:
 | 15-25 ms | Elevated stress, sympathetic activation |
 | <15 ms | High stress, minimal parasympathetic activity |
 
-### Stress Patterns
+### Observed Response Patterns
 
-- **Stress Response**: RMSSD drops significantly during math challenge (stress-sensitive person)
-- **FOMO Pattern**: RMSSD remains low during social media (anxiety about missing out)
-- **Stable Pattern**: RMSSD remains consistent across phases (good emotional regulation)
-- **Recovery Pattern**: RMSSD recovers during social media after math challenge (task-specific anxiety)
+These are descriptions of what you can observe in the data—not conclusions:
+
+- **Math Challenge Drop**: RMSSD decreases during math challenge compared to baseline. This indicates the autonomic nervous system became more sympathetically activated during the cognitive task.
+- **Social Media Pattern**: RMSSD during social media is [higher/lower/similar] to baseline and math phases. Compare the actual values to see the relationship.
+- **Recovery Pattern**: RMSSD increases from math challenge to social media, showing the autonomic system returned toward baseline activation levels.
+- **Consistent RMSSD**: RMSSD values remain in a similar range across all three phases, indicating stable autonomic activation regardless of task type.
+
+---
+
+## How to Interpret Results (Without Analysis)
+
+Rather than drawing conclusions, the FOMO Study provides factual observations about physiological responses. Here's how to read the data:
+
+### Step 1: Extract Phase Averages from CSV
+
+When you export the CSV file and analyze it, calculate the average HR and average RMSSD for each phase:
+
+```
+Baseline Phase:
+  Average HR: 72 bpm
+  Average RMSSD: 48 ms
+  Data points: 60
+
+Math Challenge Phase:
+  Average HR: 98 bpm
+  Average RMSSD: 19 ms
+  Data points: 60
+
+Social Media Phase:
+  Average HR: 85 bpm
+  Average RMSSD: 35 ms
+  Data points: 300
+```
+
+### Step 2: Compare the Values
+
+Look at the actual numbers side-by-side:
+
+**Question**: How do the RMSSD values change from baseline to math challenge?
+- **Answer**: "The baseline RMSSD (48 ms) was higher than the math challenge RMSSD (19 ms). The difference is -29 ms."
+- **NOT**: "The participant was more stressed during math" (This is a conclusion)
+
+**Question**: How does social media RMSSD compare to both baseline and math?
+- **Answer**: "Social media RMSSD (35 ms) was lower than baseline (48 ms) but higher than math (19 ms)."
+- **NOT**: "The participant experienced FOMO during social media" (This is a conclusion)
+
+**Question**: Did HR increase during the math challenge?
+- **Answer**: "Yes, HR increased from 72 bpm (baseline) to 98 bpm during math challenge, a difference of +26 bpm."
+- **NOT**: "The math challenge caused stress" (This is a conclusion about causation)
+
+### Step 3: Describe Patterns Without Interpretation
+
+Acceptable pattern descriptions:
+
+✓ "RMSSD decreased during the math challenge compared to baseline"
+✓ "Heart rate was highest during the math challenge phase"
+✓ "RMSSD during social media was 73% of baseline RMSSD (35/48)"
+✓ "The pattern shows RMSSD values lowest in math, intermediate in social media, highest in baseline"
+✓ "All participants showed decreased RMSSD during math compared to baseline"
+
+Avoid these interpretive statements:
+
+✗ "The participant was stressed" (interpretation)
+✗ "The participant experienced FOMO" (conclusion)
+✗ "Math was stressful for this person" (interpretation)
+✗ "This person is anxiety-prone" (conclusion about personality)
+✗ "The social media phase caused worry" (causal conclusion)
+
+### Step 4: Report Observations by Phase
+
+For each phase, you can report:
+
+**Baseline Phase Observations:**
+- Average and range of HR values (e.g., "HR 68-78 bpm")
+- Average and range of RMSSD values (e.g., "RMSSD 42-54 ms")
+- Stability: Did these values stay consistent? (High/Low/Variable)
+- Total data points collected
+- Sensor signal quality (if applicable)
+
+**Math Challenge Phase Observations:**
+- Average and range of HR values
+- Average and range of RMSSD values
+- How these values differ numerically from baseline (e.g., "HR increased by +26 bpm")
+- Stability: Did autonomic activation increase, decrease, or stay variable?
+- Number of questions answered
+- Accuracy of responses
+
+**Social Media Phase Observations:**
+- Average and range of HR values
+- Average and range of RMSSD values
+- How these values compare numerically to baseline and math (e.g., "RMSSD intermediate between math and baseline")
+- Stability: Did autonomic values remain elevated, recover, or fluctuate?
+- Total duration monitored
+
+### Step 5: Create Comparison Tables
+
+Present the data in a table for clear comparison:
+
+| Metric | Baseline | Math Challenge | Social Media |
+|--------|----------|-----------------|--------------|
+| Average HR (bpm) | 72 | 98 | 85 |
+| HR Range | 68-78 | 92-105 | 80-92 |
+| Average RMSSD (ms) | 48 | 19 | 35 |
+| RMSSD Range | 42-54 | 15-24 | 30-42 |
+| Data Points | 60 | 60 | 300 |
+| Autonomic Pattern | Stable | Variable/Elevated | Intermediate |
+
+### Why This Approach?
+
+Presenting factual observations rather than conclusions:
+- ✓ Avoids bias and over-interpretation
+- ✓ Lets readers draw their own conclusions
+- ✓ Maintains scientific accuracy
+- ✓ Prevents misattribution of causation
+- ✓ Allows for alternative explanations
+- ✓ Keeps focus on what actually happened physiologically
 
 ---
 
