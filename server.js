@@ -30,8 +30,9 @@ app.use(express.static(__dirname));
 // Configuration
 const CONFIG = {
   PORT: 3000,
-  BASELINE_DURATION: 60, // 1 minute
-  MATH_DURATION: 60, // 1 minute
+  BASELINE_DURATION: 300, // 5 minutes
+  MATH_DURATION: 300, // 5 minutes
+  BREAK_DURATION: 600, // 10 minutes
   SOCIAL_MEDIA_DURATION: 300, // 5 minutes
   DATA_DIR: path.join(__dirname, "data"),
 };
@@ -104,7 +105,7 @@ class Session {
     });
 
     // Determine next phase
-    const phaseOrder = ["baseline", "math", "social_media"];
+    const phaseOrder = ["baseline", "math", "break", "social_media"];
     const currentIndex = phaseOrder.indexOf(phase);
     if (currentIndex < phaseOrder.length - 1) {
       const nextPhase = phaseOrder[currentIndex + 1];

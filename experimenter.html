@@ -126,7 +126,7 @@
                     <li class="phase-item" id="phase-baseline">
                         <div>
                             <div class="phase-name">📍 Baseline (Relaxation)</div>
-                            <div class="phase-info">Duration: 1:00</div>
+                            <div class="phase-info">Duration: 5:00</div>
                             <div class="phase-status" id="stat-baseline-status">-</div>
                         </div>
                         <div class="phase-data">
@@ -136,11 +136,21 @@
                     <li class="phase-item" id="phase-math">
                         <div>
                             <div class="phase-name">🧮 Math Challenge</div>
-                            <div class="phase-info">Duration: 1:00</div>
+                            <div class="phase-info">Duration: 5:00</div>
                             <div class="phase-status" id="stat-math-status">-</div>
                         </div>
                         <div class="phase-data">
                             <div class="phase-time" id="mathTimer">--:--</div>
+                        </div>
+                    </li>
+                    <li class="phase-item" id="phase-break">
+                        <div>
+                            <div class="phase-name">⏸️ Break Time</div>
+                            <div class="phase-info">Duration: 10:00</div>
+                            <div class="phase-status" id="stat-break-status">-</div>
+                        </div>
+                        <div class="phase-data">
+                            <div class="phase-time" id="breakTimer">--:--</div>
                         </div>
                     </li>
                     <li class="phase-item" id="phase-social_media">
@@ -244,6 +254,7 @@
             sensorConnected: false,
             currentPhase: null,
             completedPhases: new Set(),
+            questionnaireSubmitted: false,  // Track questionnaire completion
             phases: {
                 baseline: { data: [], count: 0, avgHR: 0, avgRMSSD: 0 },
                 math: { data: [], count: 0, avgHR: 0, avgRMSSD: 0 },
@@ -324,6 +335,51 @@
                     const message = JSON.parse(event.data);
                     console.log('📩 Message received:', message.type, message);
 
+                    // Handle event messages (questionnaire submission, early phase completion, etc.)
+                    if (message.type === 'event') {
+                        console.log('📋 Event received:', message.action);
+                        if (message.action === 'questionnaire_submit') {
+                            console.log('✅ QUESTIONNAIRE SUBMITTED - Participant completed survey');
+                            state.questionnaireSubmitted = true;
+                            // Check if we should show completion now
+                            checkIfStudyComplete();
+                        } else if (message.action === 'phase_complete') {
+                            // Handle early phase completion (participant finished before timer expired)
+                            const completedPhase = message.data?.phase;
+                            if (completedPhase) {
+                                console.log('⏹️ EARLY PHASE COMPLETION: ' + completedPhase);
+                                state.completedPhases.add(completedPhase);
+
+                                // Update phase status immediately
+                                const statusEl = document.getElementById('stat-' + completedPhase + '-status');
+                                if (statusEl) {
+                                    statusEl.textContent = '✓ Complete (Early)';
+                                    console.log('✓ Updated status for phase:', completedPhase);
+                                }
+
+                                // Update table status column
+                                const displayEl = document.getElementById('stat-' + completedPhase + '-display');
+                                if (displayEl) {
+                                    displayEl.textContent = '✓ Complete (Early)';
+                                    displayEl.style.color = '#2e7d32';
+                                    displayEl.style.fontWeight = 'bold';
+                                }
+
+                                // Mark timer as done
+                                const timerId = completedPhase === 'social_media' ? 'smTimer' :
+                                               (completedPhase === 'baseline' ? 'baselineTimer' :
+                                                (completedPhase === 'math' ? 'mathTimer' : 'breakTimer'));
+                                const timerEl = document.getElementById(timerId);
+                                if (timerEl) {
+                                    timerEl.textContent = '✓ Done';
+                                }
+
+                                updatePhaseDisplay();
+                                updateStatisticsTable();
+                            }
+                        }
+                    }
+
                     if (message.type === 'hrv_update') {
                         const phase = message.phase || state.currentPhase;
 
@@ -331,8 +387,8 @@
                         document.getElementById('liveRMSSD').textContent = (message.rmssd || 0).toFixed(1);
                         document.getElementById('signalStrength').textContent = '✓ Data received: ' + new Date().toLocaleTimeString();
 
-                        // Phase durations (must match CONFIG in server)
-                        const phaseDurations = { baseline: 60, math: 60, social_media: 300 };
+                        // Phase durations (must match CONFIG in server and participant.html)
+                        const phaseDurations = { baseline: 300, math: 300, break: 600, social_media: 300 };
 
                         // Only record data if WITHIN the phase's time window
                         if (message.valid && phase && state.phases[phase] && state.phaseStartTimes[phase]) {
@@ -400,7 +456,8 @@
 
                         // Clear the timer
                         const timerId = completedPhase === 'social_media' ? 'smTimer' :
-                                       (completedPhase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                                       (completedPhase === 'baseline' ? 'baselineTimer' :
+                                        (completedPhase === 'math' ? 'mathTimer' : 'breakTimer'));
                         const timerEl = document.getElementById(timerId);
                         if (timerEl) {
                             timerEl.textContent = '✓ Done';
@@ -409,11 +466,8 @@
                         updatePhaseDisplay();
                         updateStatisticsTable();
 
-                        // Check if all phases are complete
-                        if (state.completedPhases.size === 3) {
-                            console.log('🎉 ALL PHASES COMPLETE! Study finished.');
-                            showStudyComplete();
-                        }
+                        // Check if study is complete (all phases + questionnaire)
+                        checkIfStudyComplete();
                     }
                 };
 
@@ -443,15 +497,34 @@
             }, 100);
         }
 
+        function checkIfStudyComplete() {
+            // Only show completion when ALL conditions are met:
+            // 1. All 4 phases completed (baseline, math, break, social_media)
+            // 2. Questionnaire has been submitted
+            const allPhasesComplete = state.completedPhases.size === 4;
+
+            if (allPhasesComplete && state.questionnaireSubmitted) {
+                console.log('🎉 ALL PHASES COMPLETE + QUESTIONNAIRE SUBMITTED! Study finished.');
+                showStudyComplete();
+            } else {
+                console.log(`⏳ Study progress: ${state.completedPhases.size}/4 phases, questionnaire: ${state.questionnaireSubmitted ? '✓' : '⏳'}`);
+            }
+        }
+
         function updateTimers() {
-            // Show countdown timers for all three phases
-            const phases = ['baseline', 'math', 'social_media'];
-            const durations = { baseline: 60, math: 60, social_media: 300 };
+            // Show countdown timers for all phases
+            const phases = ['baseline', 'math', 'break', 'social_media'];
+            const durations = { baseline: 300, math: 300, break: 600, social_media: 300 };
 
             for (const phase of phases) {
                 const startTime = state.phaseStartTimes[phase];
-                const timerId = phase === 'social_media' ? 'smTimer' : (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                const timerId = phase === 'social_media' ? 'smTimer' : (phase === 'baseline' ? 'baselineTimer' : (phase === 'math' ? 'mathTimer' : 'breakTimer'));
                 const el = document.getElementById(timerId);
+
+                // Skip updating timer for completed phases (don't overwrite "✓ Done")
+                if (state.completedPhases.has(phase)) {
+                    continue;
+                }
 
                 if (startTime) {
                     const elapsed = (Date.now() - startTime) / 1000;
@@ -484,7 +557,7 @@
         }
 
         function updatePhaseDisplay() {
-            for (const phase of ['baseline', 'math', 'social_media']) {
+            for (const phase of ['baseline', 'math', 'break', 'social_media']) {
                 const element = document.getElementById(`phase-${phase}`);
                 if (element) {
                     element.classList.remove('active', 'complete');
@@ -665,7 +738,8 @@
 
             // Update timer
             const timerId = phase === 'social_media' ? 'smTimer' :
-                           (phase === 'baseline' ? 'baselineTimer' : 'mathTimer');
+                           (phase === 'baseline' ? 'baselineTimer' :
+                            (phase === 'math' ? 'mathTimer' : 'breakTimer'));
             const timerEl = document.getElementById(timerId);
             if (timerEl) {
                 timerEl.textContent = '✓ Done';
@@ -674,11 +748,13 @@
             updatePhaseDisplay();
             updateStatisticsTable();
 
-            // Check if all phases are complete
-            if (state.completedPhases.size === 3) {
+            // Check if study is complete
+            if (state.completedPhases.size === 4 && !state.questionnaireSubmitted) {
+                alert('✓ Phase "' + phase + '" marked as complete! (' + state.completedPhases.size + '/4)\n\n⏳ Waiting for participant to submit questionnaire...');
+            } else if (state.completedPhases.size === 4 && state.questionnaireSubmitted) {
                 showStudyComplete();
             } else {
-                alert('✓ Phase "' + phase + '" marked as complete! (' + state.completedPhases.size + '/3)');
+                alert('✓ Phase "' + phase + '" marked as complete! (' + state.completedPhases.size + '/4)');
             }
         }
 
@@ -698,7 +774,7 @@
             state.currentPhase = null;
 
             // Update all phase displays to "Not Started"
-            ['baseline', 'math', 'social_media'].forEach(phase => {
+            ['baseline', 'math', 'break', 'social_media'].forEach(phase => {
                 const statusEl = document.getElementById('stat-' + phase + '-status');
                 if (statusEl) {
                     statusEl.textContent = '-';

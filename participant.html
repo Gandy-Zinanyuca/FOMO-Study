@@ -526,7 +526,7 @@
                     <li>You'll use social media freely</li>
                 </ul>
 
-                <p style="margin-top: 20px;"><strong>⏱️ Duration:</strong> About 7 minutes total</p>
+                <p style="margin-top: 20px;"><strong>⏱️ Duration:</strong> About 25 minutes total</p>
 
                 <p style="margin-top: 20px;"><strong>🔔 Notifications:</strong></p>
                 <ul>
@@ -669,6 +669,38 @@
             </div>
         </div>
 
+        <!-- PHASE 2.5: BREAK SCREEN (10 MINUTES) -->
+        <div id="break" class="phase hidden-content">
+            <div style="background: linear-gradient(135deg, #4caf50 0%, #45a049 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">BREAK TIME</div>
+                <h1 style="color: white; margin: 10px 0;">✓ Great Job!</h1>
+                <div style="font-size: 14px; opacity: 0.9; margin-top: 10px;">You've completed the math challenge.</div>
+            </div>
+
+            <div class="instructions">
+                <p><strong>Please take a 10-minute break before the next phase.</strong></p>
+                <p style="margin-top: 15px;">A timer below will count down. When the break is complete, you'll move on to the final social media phase.</p>
+                <p style="margin-top: 15px;">During this break, you can:</p>
+                <ul>
+                    <li>Rest your eyes</li>
+                    <li>Get some water</li>
+                    <li>Stretch</li>
+                    <li>Relax and take some deep breaths</li>
+                </ul>
+            </div>
+
+            <div style="background: white; border: 2px solid #4caf50; border-radius: 10px; padding: 20px; margin: 20px 0; text-align: center;">
+                <div style="font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 10px;">Time Remaining</div>
+                <div style="font-size: 56px; font-weight: bold; color: #4caf50; font-family: 'Courier New', monospace;" id="breakTimer">10:00</div>
+                <div style="font-size: 13px; color: #666; margin-top: 10px;">Please wait for the countdown to finish</div>
+            </div>
+
+            <div class="status good">
+                <span class="sensor-indicator connected"></span>
+                <span>✓ Keep your finger on the sensor during the break</span>
+            </div>
+        </div>
+
         <!-- PHASE 3: SOCIAL MEDIA READY -->
         <div id="socialMedia" class="phase hidden-content">
             <div style="background: linear-gradient(135deg, #ff9f40 0%, #f9a825 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
@@ -798,12 +830,14 @@
 
         const CONFIG = {
             SERVER_URL: getServerUrl(),
-            BASELINE_DURATION: 60, // seconds (1 minute)
-            MATH_DURATION: 60, // seconds (1 minute)
+            BASELINE_DURATION: 300, // seconds (5 minutes)
+            MATH_DURATION: 300, // seconds (5 minutes)
+            BREAK_DURATION: 600, // seconds (10 minutes)
             SOCIAL_MEDIA_DURATION: 300, // seconds (5 minutes)
             TIME_PER_QUESTION: 15, // seconds per question
             AVERAGE_PERFORMANCE: 65, // Simulated average score for comparison
             MATH_PROBLEMS: [
+                // Set 1 (Original 10 problems)
                 { problem: '23 × 14 = ', correct: 322, type: 'arithmetic' },
                 { problem: '456 + 237 = ', correct: 693, type: 'arithmetic' },
                 { problem: '(48 ÷ 6) × 7 = ', correct: 56, type: 'arithmetic' },
@@ -813,7 +847,18 @@
                 { problem: 'If you buy 4 items at $23 each, total cost?', correct: 92, type: 'word' },
                 { problem: '5² + 4² = ', correct: 41, type: 'arithmetic' },
                 { problem: '735 ÷ 5 = ', correct: 147, type: 'arithmetic' },
-                { problem: 'What is 20% of 365?', correct: 73, type: 'word' }
+                { problem: 'What is 20% of 365?', correct: 73, type: 'word' },
+                // Set 2 (Additional 10 problems for 5-minute duration)
+                { problem: '34 × 26 = ', correct: 884, type: 'arithmetic' },
+                { problem: '768 - 245 = ', correct: 523, type: 'arithmetic' },
+                { problem: '(72 ÷ 8) × 9 = ', correct: 81, type: 'arithmetic' },
+                { problem: '644 + 356 = ', correct: 1000, type: 'arithmetic' },
+                { problem: 'What is 15% of 200?', correct: 30, type: 'word' },
+                { problem: '21 × 18 = ', correct: 378, type: 'arithmetic' },
+                { problem: 'If 3 books cost $27, what is the cost of 5 books?', correct: 45, type: 'word' },
+                { problem: '6² + 5² = ', correct: 61, type: 'arithmetic' },
+                { problem: '924 ÷ 6 = ', correct: 154, type: 'arithmetic' },
+                { problem: 'What is 30% of 150?', correct: 45, type: 'word' }
             ]
         };
 
@@ -1242,6 +1287,14 @@
 
             // Update sensor indicator status when phase changes
             updateSensorIndicator();
+
+            // Auto-start the break phase (no user interaction needed)
+            if (phaseName === 'break') {
+                console.log('⏸️ Break phase shown - auto-starting break timer');
+                setTimeout(() => {
+                    startPhaseOnServer('break');
+                }, 500);
+            }
         }
 
         function displaySessionId() {
@@ -1334,6 +1387,9 @@
         let lastPhaseStarted = null;
         let lastPhaseStartTime = null;
 
+        // Track when each phase started for synchronized timing
+        let phaseStartTimes = {};
+
         function startPhaseTimer(phase, duration) {
             // Prevent duplicate timer starts for the same phase within 500ms
             if (lastPhaseStarted === phase && lastPhaseStartTime && Date.now() - lastPhaseStartTime < 500) {
@@ -1348,7 +1404,8 @@
             // Clear old timer
             if (activeTimerInterval) clearInterval(activeTimerInterval);
 
-            let remaining = duration;
+            // Record the exact start time for this phase
+            phaseStartTimes[phase] = Date.now();
             const el = document.getElementById(phase + 'Timer');
 
             if (!el) {
@@ -1356,37 +1413,47 @@
                 return;
             }
 
-            // Update display
+            // Update display function - SYNCHRONIZED with experimenter calculation
             function update() {
+                const phaseStart = phaseStartTimes[phase];
+                const elapsed = (Date.now() - phaseStart) / 1000;  // Calculate based on actual time
+                const remaining = Math.max(0, duration - elapsed);
                 const mins = Math.floor(remaining / 60);
-                const secs = remaining % 60;
+                const secs = Math.floor(remaining % 60);  // Floor seconds like experimenter does
                 el.textContent = mins + ':' + String(secs).padStart(2, '0');
+
+                return remaining;
             }
 
             // Show initial
             update();
 
-            // Count down
+            // Update timer frequently (100ms like experimenter) for smooth sync
             activeTimerInterval = setInterval(function() {
-                remaining--;
-                update();
+                const remaining = update();
 
-                if (remaining < 0) {
+                if (remaining <= 0) {
                     clearInterval(activeTimerInterval);
                     completePhase(phase);
                 }
-            }, 1000);
+            }, 100);  // Update every 100ms to match experimenter update frequency
         }
 
-        function completePhase(phase) {
-            console.log('⏱️ Phase completed:', phase);
+        function completePhase(phase, isEarlyCompletion = false) {
+            console.log('⏱️ Phase completed:', phase, isEarlyCompletion ? '(early)' : '(timer expired)');
 
-            // Don't play alert if a later phase has already been started
-            if (phase === 'math' && (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media')) {
-                console.log('✓ Skipping alert - social media phase already active');
+            // Only play alert if phase timer naturally expired (not early completion)
+            // Early completion means participant finished before timer, should not alert
+            if (!isEarlyCompletion) {
+                // Don't play alert if a later phase has already been started
+                if (phase === 'math' && (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media')) {
+                    console.log('✓ Skipping alert - social media phase already active');
+                } else {
+                    // Play alert sound and vibration ONCE (only for natural timer expiration)
+                    playAlert();
+                }
             } else {
-                // Play alert sound and vibration ONCE
-                playAlert();
+                console.log('✓ Early completion - skipping alert notification');
             }
 
             // Send completion to server - normalize phase name
@@ -1407,17 +1474,16 @@
                         showPhase('mathReady');
                         // User will click button to start math challenge
                     } else if (phase === 'math') {
-                        console.log('✓ Math phase complete → Moving to Social Media');
+                        console.log('✓ Math phase complete → Moving to Break Screen');
                         console.log('🔍 Current phase state:', state.currentPhase);
 
-                        // Check if social media phase has already been started
-                        if (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media') {
-                            console.log('✅ BLOCKED: Social Media phase already started, NOT showing ready screen');
-                            console.log('   Current phase:', state.currentPhase);
+                        // Check if break has already been started
+                        if (state.currentPhase === 'break') {
+                            console.log('✅ BLOCKED: Break phase already started, NOT showing again');
                             return; // Don't override the current screen
                         }
 
-                        console.log('⚠️ Showing socialMedia screen (phase change allowed)');
+                        console.log('⚠️ Showing break screen');
 
                         // Save math answers
                         CONFIG.MATH_PROBLEMS.forEach((_, index) => {
@@ -1428,8 +1494,21 @@
                         console.log('📝 Math answers saved:', state.mathAnswers);
                         sendToServer('math_answers', state.mathAnswers);
 
-                        // For Social Media, DO NOT auto-start the phase
-                        // Wait for participant to click "Start Social Media Phase" button
+                        // Show break screen
+                        showPhase('break');
+                        // Break timer will automatically start when phase_started is received
+                    } else if (phase === 'break') {
+                        console.log('✓ Break complete → Moving to Social Media Ready Screen');
+                        console.log('🔍 Current phase state:', state.currentPhase);
+
+                        // Check if social media phase has already been started
+                        if (state.currentPhase === 'socialMediaProgress' || state.currentPhase === 'socialMedia' || state.currentPhase === 'social_media') {
+                            console.log('✅ BLOCKED: Social Media phase already started');
+                            return;
+                        }
+
+                        console.log('⚠️ Showing social media ready screen');
+                        // Show social media ready screen
                         showPhase('socialMedia');
                     } else if (phase === 'social_media' || phase === 'socialMedia' || phase === 'socialMediaProgress') {
                         console.log('✓ Social Media phase complete → Moving to Final Questionnaire');
@@ -1469,9 +1548,9 @@
 
         function presentNextQuestion() {
             if (currentQuestionIndex >= CONFIG.MATH_PROBLEMS.length) {
-                // All questions done - complete phase
-                console.log('✅ All questions completed!');
-                completePhase('math');
+                // All questions done - complete phase immediately and move to break
+                console.log('✅ All questions completed! Moving directly to break phase...');
+                completePhase('math', true);  // true = early completion, no alert
                 return;
             }
 
